@@ -1,12 +1,13 @@
 <?php
 /**
- * Plugin Name: Auto WebP Converter
- * Plugin URI:  https://github.com/juditth/auto-webp-converter/
+ * Plugin Name: Atlas WebP Converter
  * Description: Automatically converts uploaded images to WebP, resizes them, and optionally deletes originals.
  * Version:     1.1.1
  * Author:      Jitka Klingenbergová
- * Author URI:  https://vyladeny-web.cz/
+ * Author URI:  https://vyladeny-web.cz/atlas-plugins/
  * License:     GPLv2 or later
+ * Requires at least: 6.0
+ * Requires PHP: 8.2
  */
 
 if (!defined('ABSPATH')) {
@@ -93,11 +94,12 @@ class Auto_WebP_Converter
 	public function add_settings_page()
 	{
 		add_options_page(
-			'Auto WebP Converter',
-			'Auto WebP',
+			'Atlas WebP Converter',
+			'Atlas WebP Converter',
 			'manage_options',
 			'auto-webp-converter',
-			array($this, 'render_settings_page')
+			array($this, 'render_settings_page'),
+			58
 		);
 
 	}
@@ -128,7 +130,7 @@ class Auto_WebP_Converter
 		// wp_handle_upload runs after the uploaded file has been moved to uploads.
 		// Reject attachment creation and remove this failed upload from disk.
 		wp_delete_file($file['file']);
-		return array('error' => 'Auto WebP Converter: ' . basename($file['file']) . ' — ' . $reason
+		return array('error' => 'Atlas WebP Converter: ' . basename($file['file']) . ' — ' . $reason
 			. ' Upload rejected. Check the image dimensions and server limits, then try again.');
 	}
 
@@ -219,7 +221,7 @@ class Auto_WebP_Converter
 			return;
 		}
 
-		echo '<div class="notice notice-error"><p><strong>Auto WebP Converter:</strong> '
+		echo '<div class="notice notice-error"><p><strong>Atlas WebP Converter:</strong> '
 			. esc_html($this->get_webp_support_message($status))
 			. ' JPG/PNG uploads are rejected until server WebP support is enabled.</p></div>';
 	}
@@ -229,7 +231,7 @@ class Auto_WebP_Converter
 		$webp_status = $this->get_webp_support_status();
 		?>
 		<div class="wrap">
-			<h1>Auto WebP Converter Settings</h1>
+			<h1>Atlas WebP Converter Settings</h1>
 			<div class="notice <?php echo $webp_status['supported'] ? 'notice-success' : 'notice-error'; ?> inline">
 				<p><strong>Server WebP support:</strong> <?php echo esc_html($this->get_webp_support_message($webp_status)); ?></p>
 				<ul>
@@ -982,7 +984,10 @@ class Auto_WebP_Converter
 	 */
 	public function add_settings_link($links)
 	{
-		$settings_link = '<a href="' . admin_url('options-general.php?page=auto-webp-converter') . '">Settings</a>';
+		if (!current_user_can('manage_options')) {
+			return $links;
+		}
+		$settings_link = '<a href="' . esc_url(admin_url('options-general.php?page=auto-webp-converter')) . '">' . esc_html__('Settings') . '</a>';
 		array_unshift($links, $settings_link);
 		return $links;
 	}
