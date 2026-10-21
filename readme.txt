@@ -1,18 +1,18 @@
-=== Auto WebP Converter ===
+=== Atlas WebP Converter ===
 Contributors: jitka88
 Tags: webp, convert, image optimization, resize, to webp
 Requires at least: 6.0
 Tested up to: 6.9
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 Requires PHP: 8.2
 License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Automatically converts uploaded images to WebP, resizes them, and optionally deletes originals.
 
 == Description ==
 
-Auto WebP Converter is a lightweight, efficient plugin designed to streamline your image workflow. Upon upload, it automatically detects JPEG and PNG images, resizes them to your specified dimensions, and converts them to the next-gen WebP format.
+Atlas WebP Converter is a lightweight, efficient plugin designed to streamline your image workflow. Upon upload, it automatically detects JPEG and PNG images, resizes them to your specified dimensions, and converts them to the next-gen WebP format.
 
 **Key Features:**
 
@@ -20,7 +20,7 @@ Auto WebP Converter is a lightweight, efficient plugin designed to streamline yo
 *   **Smart Resizing:** Automatically resizes images that exceed your defined maximum width and height limits (default: 2300x2300).
 *   **Original File Management:** You decide what happens to the source file – delete it to save disk space, or keep it renamed with an `_original` suffix.
 *   **Quality Control:** Adjustable conversion quality setting (0-100).
-*   **Bulk Compress Existing Files:** A maintenance tool (Settings -> Auto WebP) that re-compresses JPEG files already in the media library in place. Same name, format and dimensions are kept; only the physical file size is reduced. PNG and WebP files are skipped. The database, attachment metadata, image URLs and generated thumbnail sizes are never touched.
+*   **Bulk Compress Existing Files:** A maintenance tool (Settings -> Atlas WebP Converter) that re-compresses JPEG files already in the media library in place. Same name, format and dimensions are kept; only the physical file size is reduced. PNG and WebP files are skipped. The database, attachment metadata, image URLs and generated thumbnail sizes are never touched.
 *   **Server Compatibility Check:** Verifies that ImageMagick/Imagick or GD can save WebP files and warns administrators when conversion is unavailable.
 *   **Debug Logging:** Includes a built-in logging system (`wp-content/uploads/auto-webp-converter/awc_debug.log`) that writes only when `WP_DEBUG` is enabled. The directory is protected from direct HTTP access.
 
@@ -30,7 +30,7 @@ The plugin uses the native WordPress image editor API (`wp_get_image_editor`), e
 
 1.  Upload the `auto-webp-converter` folder to the `/wp-content/plugins/` directory (or install via the standard WordPress installer once available).
 2.  Activate the plugin through the 'Plugins' menu in WordPress.
-3.  Navigate to **Settings -> Auto WebP** to configure your preferences:
+3.  Navigate to **Settings -> Atlas WebP Converter** to configure your preferences:
     *   Set **Max Width** & **Max Height**.
     *   Set **Quality**.
     *   Choose whether to **Delete original uploaded file**.
@@ -39,7 +39,7 @@ The plugin uses the native WordPress image editor API (`wp_get_image_editor`), e
 == Frequently Asked Questions ==
 
 = Does this plugin affect images already in my Media Library? =
-Automatic WebP conversion only applies to *new* uploads. For images already in the library there is an optional, manually triggered tool under **Settings -> Auto WebP -> Compress Existing Files**, which re-compresses existing JPEG files in place to reduce their file size without changing format, dimensions, file names or any database references. It is lossy and cannot be undone, so make a full backup of your `uploads` folder before running it.
+Automatic WebP conversion only applies to *new* uploads. For images already in the library there is an optional, manually triggered tool under **Settings -> Atlas WebP Converter -> Compress Existing Files**, which re-compresses existing JPEG files in place to reduce their file size without changing format, dimensions, file names or any database references. It is lossy and cannot be undone, so make a full backup of your `uploads` folder before running it.
 
 = What happens if I upload an image smaller than the Max Width/Height? =
 The image will not be upscaled. It will simply be converted to WebP (if it's a JPG/PNG) and saved.
@@ -81,13 +81,19 @@ Note on image metadata: when re-compressing existing JPEG files with the ImageMa
 
 == Changelog ==
 
+= 1.1.2 =
+
+* Declare the plugin text domain and translation directory.
+* Align documentation with the Atlas WebP Converter name and current Settings menu.
+* Include update metadata with consistent author details and PHP 8.2+/WordPress 6.0+ requirements.
+
 = 1.1.1 =
 * Fix: Reject JPG/PNG uploads when conversion or required resizing fails, with an upload error instead of silently accepting the original.
 * Verify saved WebP dimensions and remove files from rejected uploads.
 * Use default dimensions for empty or zero dimension settings.
 
 = 1.1.0 =
-* Feature: Add "Compress Existing Files" tool (Settings -> Auto WebP) to re-compress existing JPEG files in the media library in place, with a live progress log and clickable links to each file.
+* Feature: Add "Compress Existing Files" tool (Settings -> Atlas WebP Converter) to re-compress existing JPEG files in the media library in place, with a live progress log and clickable links to each file.
 * Privacy: With ImageMagick, EXIF metadata (date, GPS, camera) and the colour profile are preserved during bulk re-compression; PNG and WebP are skipped.
 * Security: Restrict all bulk file operations to the uploads directory with hardened path checks; admin capability and nonce checks on all AJAX endpoints.
 * Docs: Add Security (vulnerability disclosure), Third-party components and Privacy sections.

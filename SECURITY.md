@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in **Auto WebP Converter**, please report it
+If you discover a security vulnerability in **Atlas WebP Converter**, please report it
 privately so that it can be addressed before public disclosure.
 
 - **Contact:** tvorime@vyladeny-web.cz
