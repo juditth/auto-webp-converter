@@ -26,6 +26,7 @@ class Auto_WebP_Converter
 		add_action('admin_init', array($this, 'maybe_cleanup_legacy_log'));
 		add_action('admin_notices', array($this, 'render_dependency_notice'));
 		add_filter('wp_handle_upload', array($this, 'handle_upload'));
+		add_filter('wp_image_editors', array($this, 'protect_gd_colors'));
 
 		// Bulk re-compression (existing media library) AJAX endpoints
 		add_action('wp_ajax_awc_bulk_scan', array($this, 'ajax_bulk_scan'));
@@ -281,9 +282,17 @@ class Auto_WebP_Converter
 		<?php
 	}
 
+	public function protect_gd_colors($editors)
+	{
+		require_once __DIR__ . '/class-awc-safe-gd-editor.php';
+		return array_map(static function ($editor) {
+			return $editor === 'WP_Image_Editor_GD' ? 'AWC_Safe_GD_Editor' : $editor;
+		}, $editors);
+	}
+
 	// JPEG APP2 and PNG iCCP precede the pixel data. Walk chunk headers
 	// without decompressing the image or allocating the embedded profile.
-	private function has_color_profile($path, $mime)
+	public static function has_color_profile($path, $mime)
 	{
 		$stream = @fopen($path, 'rb');
 		if (!$stream) {
@@ -495,61 +504,10 @@ class Auto_WebP_Converter
 			return;
 		}
 
-		if (!function_exists('exif_read_data')) {
-			$this->log("EXIF extension is not available. Skipping orientation fix for: " . basename($file_path));
-			return;
-		}
-
-		$exif = @exif_read_data($file_path);
-		$orientation = isset($exif['Orientation']) ? (int) $exif['Orientation'] : 1;
-
-		if ($orientation === 1) {
-			return;
-		}
-
-		$this->log("Applying EXIF orientation {$orientation} to: " . basename($file_path));
-
-		$result = true;
-
-		switch ($orientation) {
-			case 2:
-				$result = $editor->flip(true, false);
-				break;
-			case 3:
-				$result = $editor->rotate(180);
-				break;
-			case 4:
-				$result = $editor->flip(false, true);
-				break;
-			case 5:
-				$result = $editor->flip(true, false);
-				if (!is_wp_error($result)) {
-					$result = $editor->rotate(-90);
-				}
-				break;
-			case 6:
-				$result = $editor->rotate(-90);
-				break;
-			case 7:
-				$result = $editor->flip(true, false);
-				if (!is_wp_error($result)) {
-					$result = $editor->rotate(90);
-				}
-				break;
-			case 8:
-				$result = $editor->rotate(90);
-				break;
-			default:
-				$this->log("Unsupported EXIF orientation {$orientation} for: " . basename($file_path));
-				return;
-		}
-
+		$result = $editor->maybe_exif_rotate();
 		if (is_wp_error($result)) {
-			$this->log("Failed to apply EXIF orientation for: " . basename($file_path) . ". Error: " . $result->get_error_message());
-			return;
+			$this->log('EXIF orientation failed: ' . $result->get_error_message());
 		}
-
-		$this->log("EXIF orientation fixed for: " . basename($file_path));
 	}
 
 	/* -------------------------------------------------------------------------
@@ -966,6 +924,33 @@ class Auto_WebP_Converter
 	 */
 	private function compress_image_file($path, $quality, $min_gain)
 	{
+		$base = realpath(wp_upload_dir()['basedir']);
+		$resolved = realpath($path);
+		if (!$base || !$resolved || is_link($path)
+			|| strpos(wp_normalize_path($resolved), trailingslashit(wp_normalize_path($base))) !== 0) {
+			return array('status' => 'error', 'reason' => 'outside uploads or symbolic link');
+		}
+		// Keep lock files so competing processes always lock the same inode.
+		$lock = @fopen(sys_get_temp_dir() . '/awc-' . hash('sha256', $resolved) . '.lock', 'c');
+		if (!$lock) {
+			return array('status' => 'error', 'reason' => 'cannot open lock');
+		}
+		try {
+			if (!flock($lock, LOCK_EX | LOCK_NB)) {
+				return array('status' => 'skipped', 'reason' => 'already being processed');
+			}
+			clearstatcache(true, $path);
+			if (realpath($path) !== $resolved || is_link($path)) {
+				return array('status' => 'error', 'reason' => 'source changed');
+			}
+			return $this->compress_locked_image($resolved, $quality, $min_gain);
+		} finally {
+			fclose($lock);
+		}
+	}
+
+	private function compress_locked_image($path, $quality, $min_gain)
+	{
 		if (!is_file($path) || !is_writable($path)) {
 			return array('status' => 'error', 'reason' => 'not writable');
 		}
@@ -995,36 +980,42 @@ class Auto_WebP_Converter
 			return array('status' => 'error', 'reason' => 'unreadable');
 		}
 
-		$tmp = $path . '.awc-tmp';
-		$ok = $this->reencode_image($path, $tmp, $mime, $quality);
-		if (!$ok || !file_exists($tmp)) {
-			@unlink($tmp);
-			return array('status' => 'error', 'reason' => 'encode failed');
+		$tmp = tempnam(dirname($path), '.awc-');
+		if (!$tmp || realpath(dirname($tmp)) !== realpath(dirname($path))) {
+			if ($tmp) { @unlink($tmp); }
+			return array('status' => 'error', 'reason' => 'cannot create temporary file');
 		}
+		try {
+			$ok = $this->reencode_image($path, $tmp, $mime, $quality);
+			if (!$ok || !file_exists($tmp)) {
+				@unlink($tmp);
+				return array('status' => 'error', 'reason' => 'encode failed');
+			}
 
-		$new_size = filesize($tmp);
+			$new_size = filesize($tmp);
 
-		// Guard: the re-encoded file must be a valid image of identical dimensions.
-		$new_info = @getimagesize($tmp);
-		if (!$new_info || $new_info[0] !== $info[0] || $new_info[1] !== $info[1]) {
-			@unlink($tmp);
-			return array('status' => 'error', 'reason' => 'dimension mismatch');
+			// Guard: the re-encoded file must be a valid image of identical dimensions.
+			$new_info = @getimagesize($tmp);
+			if (!$new_info || $new_info[0] !== $info[0] || $new_info[1] !== $info[1]) {
+				@unlink($tmp);
+				return array('status' => 'error', 'reason' => 'dimension mismatch');
+			}
+
+			if ($new_size === false || $new_size <= 0 || $new_size >= $old_size * (1 - $min_gain)) {
+				@unlink($tmp);
+				return array('status' => 'skipped', 'reason' => 'no gain', 'old' => $old_size, 'new' => $new_size);
+			}
+
+			// Replace only a fully written and verified file on the same filesystem.
+			$permissions = fileperms($path);
+			if ($permissions === false || !@chmod($tmp, $permissions & 0777) || !@rename($tmp, $path)) {
+				return array('status' => 'error', 'reason' => 'replacement failed');
+			}
+			clearstatcache(true, $path);
+			return array('status' => 'compressed', 'old' => $old_size, 'new' => $new_size);
+		} finally {
+			if (is_file($tmp)) { @unlink($tmp); }
 		}
-
-		if ($new_size === false || $new_size <= 0 || $new_size >= $old_size * (1 - $min_gain)) {
-			@unlink($tmp);
-			return array('status' => 'skipped', 'reason' => 'no gain', 'old' => $old_size, 'new' => $new_size);
-		}
-
-		// Write bytes back into the original file to preserve ownership/permissions.
-		$bytes = @file_get_contents($tmp);
-		@unlink($tmp);
-		if ($bytes === false || @file_put_contents($path, $bytes) === false) {
-			return array('status' => 'error', 'reason' => 'write failed');
-		}
-		clearstatcache(true, $path);
-
-		return array('status' => 'compressed', 'old' => $old_size, 'new' => $new_size);
 	}
 
 	private function reencode_image($src, $dst, $mime, $quality)

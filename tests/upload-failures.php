@@ -3,6 +3,8 @@
 define('ABSPATH', __DIR__ . '/');
 function add_action(...$a) {} function add_filter(...$a) {}
 function plugin_basename($p) {return basename($p);} function plugin_dir_path($p) {return __DIR__.'/missing/';}
+function wp_upload_dir() {return ['basedir'=>$GLOBALS['dir']];}
+function wp_normalize_path($p) {return str_replace(chr(92), '/', $p);}
 function absint($n) {return abs((int)$n);}
 function wp_convert_hr_to_bytes($n) {return ini_parse_quantity($n);}
 function get_option($k,$d=false) {return $GLOBALS['options'][$k]??$d;}
@@ -13,6 +15,7 @@ function wp_get_image_editor($p) {return $GLOBALS['mode']==='load-error'?new WP_
 function wp_unique_filename($d,$n) {return $n;} function trailingslashit($v) {return rtrim($v,'/').'/';}
 function wp_delete_file($p) {if (is_file($p)) unlink($p);}
 class TestEditor {
+    function maybe_exif_rotate() {return true;}
     public $size=['width'=>8548,'height'=>5699];
     function get_size() {return $GLOBALS['mode']==='missing-size'?[]:$this->size;}
     function resize($w,$h,$c) {
