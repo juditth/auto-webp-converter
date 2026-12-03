@@ -16,7 +16,9 @@ Atlas WebP Converter is a lightweight, efficient plugin designed to streamline y
 
 **Key Features:**
 
-*   **Automatic WebP Conversion:** Seamlessly converts uploaded JPG and PNG files to WebP.
+*   **Automatic WebP Conversion:** Converts uploaded JPEG and PNG files, plus single-image HEIC/HEIF files when ImageMagick can decode them and encode WebP.
+*   **Colour protection:** ImageMagick converts embedded ICC profiles to sRGB before resizing. When colour conversion is unavailable, Atlas passes the original upload back to WordPress. Bulk JPEG compression skips profiled images on GD-only servers.
+*   **Memory check:** Atlas estimates decoding memory from source dimensions before processing. The bulk tool skips images that exceed the estimated budget and continues with the other files.
 *   **Smart Resizing:** Automatically resizes images that exceed your defined maximum width and height limits (default: 2300x2300).
 *   **Original File Management:** You decide what happens to the source file – delete it to save disk space, or keep it renamed with an `_original` suffix.
 *   **Quality Control:** Adjustable conversion quality setting (0-100).

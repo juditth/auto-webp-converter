@@ -4,6 +4,7 @@ define('ABSPATH', __DIR__ . '/');
 function add_action(...$a) {} function add_filter(...$a) {}
 function plugin_basename($p) {return basename($p);} function plugin_dir_path($p) {return __DIR__.'/missing/';}
 function absint($n) {return abs((int)$n);}
+function wp_convert_hr_to_bytes($n) {return ini_parse_quantity($n);}
 function get_option($k,$d=false) {return $GLOBALS['options'][$k]??$d;}
 function wp_image_editor_supports($a) {return $GLOBALS['mode'] !== 'unsupported';}
 class WP_Error {function get_error_message() {return 'Simulated failure';}}
@@ -52,6 +53,36 @@ try {
     $prior=['error'=>'Existing upload error'];
     if ($plugin->handle_upload($prior)!==$prior) throw new Exception('Existing error changed');
     echo 'PASS existing upload error'.PHP_EOL;
+    if (!class_exists('Imagick')) {
+        $samples = [
+            'image/jpeg' => "\xff\xd8\xff\xe2\x00\x10ICC_PROFILE\0\x01\x01",
+            'image/png' => "\x89PNG\r\n\x1a\n" . pack('N', 4) . 'iCCP',
+            'image/heic' => 'HEIC passthrough',
+            'image/gif' => 'GIF passthrough',
+        ];
+        foreach ($samples as $type => $bytes) {
+            file_put_contents($path, $bytes);
+            $upload = ['file'=>$path, 'url'=>'https://example.test/upload', 'type'=>$type];
+            if ($plugin->handle_upload($upload) !== $upload || file_get_contents($path) !== $bytes) {
+                throw new Exception('Original lost: '.$type);
+            }
+            echo 'PASS keep '.$type.PHP_EOL;
+        }
+    }
+    $limit = ini_set('memory_limit', '64M');
+    $image = imagecreatetruecolor(10, 10);
+    imagejpeg($image, $path);
+    $jpeg = file_get_contents($path);
+    $offset = strpos($jpeg, "\xff\xc0") + 5;
+    $jpeg = substr_replace($jpeg, pack('nn', 8000, 8000), $offset, 4);
+    file_put_contents($path, $jpeg);
+    $compress = new ReflectionMethod($plugin, 'compress_image_file');
+    $result = $compress->invoke($plugin, $path, 85, 0.05);
+    if ($result['status'] !== 'skipped' || file_get_contents($path) !== $jpeg) {
+        throw new Exception('Oversized JPEG was processed');
+    }
+    ini_set('memory_limit', $limit);
+    echo 'PASS bulk memory check'.PHP_EOL;
 } finally {
     foreach (glob($dir.'/*') as $file) unlink($file);
     rmdir($dir);

@@ -156,10 +156,12 @@ class Auto_WebP_Converter
 		$gd_webp = function_exists('imagewebp');
 		$imagick_loaded = class_exists('Imagick');
 		$imagick_webp = false;
+		$heic_webp = false;
 
 		if ($imagick_loaded) {
 			try {
 				$imagick_webp = !empty(Imagick::queryFormats('WEBP'));
+				$heic_webp = $imagick_webp && !empty(Imagick::queryFormats('HEIC'));
 			} catch (Exception $e) {
 				$imagick_webp = false;
 			}
@@ -175,6 +177,7 @@ class Auto_WebP_Converter
 			'gd_webp' => $gd_webp,
 			'imagick_loaded' => $imagick_loaded,
 			'imagick_webp' => $imagick_webp,
+			'heic_webp' => $heic_webp,
 			'wp_supports_webp' => (bool) $wp_supports_webp,
 		);
 	}
@@ -237,6 +240,7 @@ class Auto_WebP_Converter
 			<div class="notice <?php echo $webp_status['supported'] ? 'notice-success' : 'notice-error'; ?> inline">
 				<p><strong>Server WebP support:</strong> <?php echo esc_html($this->get_webp_support_message($webp_status)); ?></p>
 				<ul>
+					<li>HEIC to WebP: <?php echo $webp_status['heic_webp'] ? 'available' : 'unavailable'; ?></li>
 					<li>ImageMagick / Imagick: <?php echo esc_html($webp_status['imagick_webp'] ? 'available with WebP' : ($webp_status['imagick_loaded'] ? 'loaded without WebP' : 'not loaded')); ?></li>
 					<li>GD: <?php echo esc_html($webp_status['gd_webp'] ? 'available with WebP' : ($webp_status['gd_loaded'] ? 'loaded without WebP' : 'not loaded')); ?></li>
 				</ul>
@@ -277,6 +281,65 @@ class Auto_WebP_Converter
 		<?php
 	}
 
+	// JPEG APP2 and PNG iCCP precede the pixel data. Walk chunk headers
+	// without decompressing the image or allocating the embedded profile.
+	private function has_color_profile($path, $mime)
+	{
+		$stream = @fopen($path, 'rb');
+		if (!$stream) {
+			return true;
+		}
+		try {
+			if ($mime === 'image/png') {
+				fseek($stream, 8);
+				while (strlen($header = fread($stream, 8)) === 8) {
+					$chunk = unpack('Nlength/a4type', $header);
+					if ($chunk['type'] === 'iCCP') {
+						return true;
+					}
+					if ($chunk['type'] === 'IDAT' || $chunk['type'] === 'IEND') {
+						break;
+					}
+					if (fseek($stream, $chunk['length'] + 4, SEEK_CUR) !== 0) {
+						break;
+					}
+				}
+			} elseif (fread($stream, 2) === "\xff\xd8") {
+				while (fread($stream, 1) === "\xff") {
+					do {
+						$marker = fread($stream, 1);
+					} while ($marker === "\xff");
+					if ($marker === "\xda" || $marker === "\xd9" || strlen($len = fread($stream, 2)) !== 2) {
+						break;
+					}
+					$length = unpack('n', $len)[1] - 2;
+					if ($length < 0) {
+						break;
+					}
+					if ($marker === "\xe2" && $length >= 12) {
+						if (fread($stream, 12) === "ICC_PROFILE\0") {
+							return true;
+						}
+						$length -= 12;
+					}
+					if (fseek($stream, $length, SEEK_CUR) !== 0) {
+						break;
+					}
+				}
+			}
+			return false;
+		} finally {
+			fclose($stream);
+		}
+	}
+
+	private function exceeds_memory_budget($size)
+	{
+		$limit = wp_convert_hr_to_bytes(ini_get('memory_limit'));
+		// Estimate space for decoded pixels, working buffers and encoder overhead.
+		return $limit > 0 && $size[0] * $size[1] * 12 + 8388608 > $limit - memory_get_usage(true);
+	}
+
 	public function handle_upload($file)
 	{
 		// Only check valid uploads; let WordPress handle its own upload errors.
@@ -286,11 +349,16 @@ class Auto_WebP_Converter
 
 		// Check mime type
 		$type = $file['type'];
-		if (!in_array($type, array('image/jpeg', 'image/jpg', 'image/png'))) {
+		$heic = in_array($type, array('image/heic', 'image/heif'), true);
+		if (!$heic && !in_array($type, array('image/jpeg', 'image/jpg', 'image/png'), true)) {
 			return $file;
 		}
 
 		$webp_status = $this->get_webp_support_status();
+		$profiled = !$heic && $this->has_color_profile($file['file'], $type);
+		if (($heic && !$webp_status['heic_webp']) || ($profiled && !$webp_status['imagick_webp'])) {
+			return $file;
+		}
 		if (!$webp_status['supported']) {
 			return $this->report_processing_failure($file, $this->get_webp_support_message($webp_status));
 		}
@@ -299,7 +367,36 @@ class Auto_WebP_Converter
 		$this->log("Starting processing for image: " . basename($file_path));
 
 		// Load image editor
-		$editor = wp_get_image_editor($file_path);
+		$input_size = @getimagesize($file_path);
+		if ($heic && !$input_size) {
+			try {
+				$probe = new Imagick();
+				$probe->pingImage($file_path);
+				$input_size = array($probe->getImageWidth(), $probe->getImageHeight());
+				$probe->clear();
+			} catch (Throwable $e) {
+				return $file;
+			}
+		}
+		if ($input_size && $this->exceeds_memory_budget($input_size)) {
+			return $this->report_processing_failure($file, 'Estimated memory for decoding this image exceeds the available PHP memory.');
+		}
+		if ($heic || $profiled) {
+			require_once ABSPATH . WPINC . '/class-wp-image-editor.php';
+			require_once ABSPATH . WPINC . '/class-wp-image-editor-imagick.php';
+			require_once __DIR__ . '/class-awc-color-editor.php';
+			try {
+				$editor = new AWC_Color_Editor($file_path);
+				if (is_wp_error($editor->load()) || !$editor->prepare_colors($profiled)) {
+					return $file;
+				}
+			} catch (Throwable $e) {
+				$this->log('Keeping original: ' . $e->getMessage());
+				return $file;
+			}
+		} else {
+			$editor = wp_get_image_editor($file_path);
+		}
 		if (is_wp_error($editor)) {
 			return $this->report_processing_failure($file, 'Cannot load image editor: ' . $editor->get_error_message());
 		}
@@ -888,6 +985,12 @@ class Auto_WebP_Converter
 		}
 
 		$old_size = filesize($path);
+		if ($this->exceeds_memory_budget($info)) {
+			return array('status' => 'skipped', 'reason' => 'estimated memory exceeds server limit');
+		}
+		if (!class_exists('Imagick') && $this->has_color_profile($path, $mime)) {
+			return array('status' => 'skipped', 'reason' => 'ICC profile requires ImageMagick');
+		}
 		if ($old_size === false || $old_size === 0) {
 			return array('status' => 'error', 'reason' => 'unreadable');
 		}
