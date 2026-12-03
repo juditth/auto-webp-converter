@@ -3,7 +3,7 @@ Contributors: jitka88
 Tags: webp, convert, image optimization, resize, to webp
 Requires at least: 6.0
 Tested up to: 6.9
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -82,6 +82,13 @@ The plugin processes images locally on your server and does not send image data 
 Note on image metadata: when re-compressing existing JPEG files with the ImageMagick engine, embedded EXIF metadata (which can include the date taken, camera model and **GPS location**) is preserved. If you do not want location data embedded in publicly accessible images, strip metadata before publishing.
 
 == Changelog ==
+
+= 1.1.3 =
+* Add HEIC/HEIF to WebP conversion when supported by ImageMagick.
+* Convert embedded ICC profiles to sRGB with ImageMagick and prevent GD from generating copies that lose colour profiles.
+* Check estimated decoding memory before image processing.
+* Use verified temporary files and locking for bulk JPEG replacement; validate resolved paths and reject symbolic links.
+* Use WordPress EXIF orientation handling and add regression tests.
 
 = 1.1.2 =
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Atlas WebP Converter
  * Description: Automatically converts uploaded images to WebP, resizes them, and optionally deletes originals.
- * Version:     1.1.2
+ * Version:     1.1.3
  * Author:      Jitka Klingenbergová
  * Author URI:  https://vyladeny-web.cz/atlas-plugins/
  * License:     GPLv2 or later
