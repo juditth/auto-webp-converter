@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Atlas WebP Converter
  * Description: Automatically converts uploaded images to WebP, resizes them, and optionally deletes originals.
- * Version:     1.1.3
+ * Version:     1.1.4
  * Author:      Jitka Klingenbergová
  * Author URI:  https://vyladeny-web.cz/atlas-plugins/
  * License:     GPLv2 or later
@@ -290,8 +290,27 @@ class Auto_WebP_Converter
 		}, $editors);
 	}
 
-	// JPEG APP2 and PNG iCCP precede the pixel data. Walk chunk headers
-	// without decompressing the image or allocating the embedded profile.
+	// GD can safely drop a known sRGB profile. A profile name alone is not reliable.
+	private static function is_srgb_png_chunk($stream, $length)
+	{
+		if ($length < 4 || $length > 8192 || !function_exists('gzuncompress')) {
+			return false;
+		}
+		$data = fread($stream, $length);
+		$separator = strpos($data, "\0");
+		if (strlen($data) !== $length || !$separator || $separator > 79
+			|| ($data[$separator + 1] ?? null) !== "\0") {
+			return false;
+		}
+		$profile = @gzuncompress(substr($data, $separator + 2), 4096);
+		if (!$profile) {
+			return false;
+		}
+		// Windows sRGB IEC61966-2.1 (including Zoner exports) and our own sRGB profile.
+		return hash('sha256', $profile) === '2b3aa1645779a9e634744faf9b01e9102b0c9b88fd6deced7934df86b949af7e'
+			|| $profile === @file_get_contents(__DIR__ . '/srgb.icc');
+	}
+
 	public static function has_color_profile($path, $mime)
 	{
 		$stream = @fopen($path, 'rb');
@@ -304,7 +323,7 @@ class Auto_WebP_Converter
 				while (strlen($header = fread($stream, 8)) === 8) {
 					$chunk = unpack('Nlength/a4type', $header);
 					if ($chunk['type'] === 'iCCP') {
-						return true;
+						return !self::is_srgb_png_chunk($stream, $chunk['length']);
 					}
 					if ($chunk['type'] === 'IDAT' || $chunk['type'] === 'IEND') {
 						break;

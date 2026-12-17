@@ -3,7 +3,7 @@ Contributors: jitka88
 Tags: webp, convert, image optimization, resize, to webp
 Requires at least: 6.0
 Tested up to: 6.9
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -17,7 +17,7 @@ Atlas WebP Converter is a lightweight, efficient plugin designed to streamline y
 **Key Features:**
 
 *   **Automatic WebP Conversion:** Converts uploaded JPEG and PNG files, plus single-image HEIC/HEIF files when ImageMagick can decode them and encode WebP.
-*   **Colour protection:** ImageMagick converts embedded ICC profiles to sRGB before resizing. When colour conversion is unavailable, Atlas retains the profiled original and blocks GD from generating resized copies or thumbnails that would lose the ICC profile. ImageMagick is required to generate those sizes. Bulk JPEG compression skips profiled images on GD-only servers.
+*   **Colour protection:** ImageMagick converts embedded ICC profiles to sRGB before resizing. PNG files with a recognised Windows or bundled sRGB profile can also be processed with GD. For other ICC profiles, when colour conversion is unavailable, Atlas retains the profiled original and blocks GD from generating resized copies or thumbnails that would lose the ICC profile. ImageMagick is required to generate those sizes. Bulk JPEG compression skips profiled images on GD-only servers.
 *   **Memory check:** Atlas estimates decoding memory from source dimensions before processing. The bulk tool skips images that exceed the estimated budget and continues with the other files.
 *   **Smart Resizing:** Automatically resizes images that exceed your defined maximum width and height limits (default: 2300x2300).
 *   **Original File Management:** You decide what happens to the source file – delete it to save disk space, or keep it renamed with an `_original` suffix.
@@ -82,6 +82,9 @@ The plugin processes images locally on your server and does not send image data 
 Note on image metadata: when re-compressing existing JPEG files with the ImageMagick engine, embedded EXIF metadata (which can include the date taken, camera model and **GPS location**) is preserved. If you do not want location data embedded in publicly accessible images, strip metadata before publishing.
 
 == Changelog ==
+
+= 1.1.4 =
+* Fix WebP conversion and thumbnail generation for PNG files with a recognised sRGB profile, including Zoner exports on GD-only servers.
 
 = 1.1.3 =
 * Add HEIC/HEIF to WebP conversion when supported by ImageMagick.

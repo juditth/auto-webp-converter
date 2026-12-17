@@ -72,6 +72,20 @@ try {
             echo 'PASS keep '.$type.PHP_EOL;
         }
     }
+    $srgb = file_get_contents(dirname(__DIR__).'/srgb.icc');
+    $profiles = ['bundled' => $srgb, 'unknown' => $srgb . 'changed'];
+    $windows = getenv('SystemRoot') . '/System32/spool/drivers/color/sRGB Color Space Profile.icm';
+    if (is_file($windows) && hash_file('sha256', $windows) === '2b3aa1645779a9e634744faf9b01e9102b0c9b88fd6deced7934df86b949af7e') {
+        $profiles['windows'] = file_get_contents($windows);
+    }
+    foreach ($profiles as $label => $profile) {
+        $chunk = "sRGB\0\0" . gzcompress($profile);
+        file_put_contents($path, "\x89PNG\r\n\x1a\n" . pack('N', strlen($chunk)) . 'iCCP' . $chunk);
+        if (Auto_WebP_Converter::has_color_profile($path, 'image/png') !== ($label === 'unknown')) {
+            throw new Exception('PNG profile handling: ' . $label);
+        }
+        echo 'PASS PNG profile ' . $label . PHP_EOL;
+    }
     $limit = ini_set('memory_limit', '64M');
     $image = imagecreatetruecolor(10, 10);
     imagejpeg($image, $path);
