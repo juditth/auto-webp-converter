@@ -22,7 +22,8 @@ Please keep the plugin up to date to receive security updates.
 
 | Version | Supported |
 | ------- | --------- |
-| 1.1.x   | ✅        |
+| 2.0.x   | From the release of 2.0.0 |
+| 1.1.x   | Until the release of 2.0.0 |
 | < 1.1   | ❌        |
 
 ## Security Design Notes

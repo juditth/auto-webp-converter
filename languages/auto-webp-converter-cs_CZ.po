@@ -1,0 +1,340 @@
+# Czech translations for auto-webp-converter.
+# Distributed under the plugin license.
+msgid ""
+msgstr ""
+"Project-Id-Version: auto-webp-converter 2.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 12:54+0100\n"
+"PO-Revision-Date: 2026-12-26 13:00+0100\n"
+"Last-Translator: Atlas\n"
+"Language: cs_CZ\n"
+"Language-Team: cs_CZ\n"
+"Plural-Forms: nplurals=3; plural=((n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.10.3\n"
+
+msgid "Convert new uploads to WebP and manage existing JPEG files."
+msgstr "Převádějte nové obrázky do WebP a spravujte stávající soubory JPEG."
+
+msgid "Image conversion"
+msgstr "Převod obrázků"
+
+msgid "Maximum width (px)"
+msgstr "Maximální šířka (px)"
+
+msgid "Wider images are scaled down proportionally."
+msgstr "Širší obrázky se zmenší se zachováním poměru stran."
+
+msgid "Maximum height (px)"
+msgstr "Maximální výška (px)"
+
+msgid "Smaller images keep their original dimensions."
+msgstr "Menší obrázky si zachovají původní rozměry."
+
+msgid "WebP quality (%)"
+msgstr "Kvalita WebP (%)"
+
+msgid "Lower values produce smaller files with less detail."
+msgstr "Nižší hodnota znamená menší soubor a méně detailů."
+
+msgid "Delete original files"
+msgstr "Mazat původní soubory"
+
+msgid ""
+"Permanently remove the source after conversion. Turn off to keep a copy "
+"with the _original suffix."
+msgstr ""
+"Po převodu se původní soubor trvale smaže. Vypnutím zachováte kopii s "
+"příponou _original."
+
+msgid "Server support"
+msgstr "Podpora na serveru"
+
+msgid "WebP available"
+msgstr "WebP je k dispozici"
+
+msgid "WebP unavailable"
+msgstr "WebP není k dispozici"
+
+msgid "HEIC to WebP"
+msgstr "Převod HEIC na WebP"
+
+msgid "available"
+msgstr "k dispozici"
+
+msgid "unavailable"
+msgstr "není k dispozici"
+
+msgid "available with WebP"
+msgstr "s podporou WebP"
+
+msgid "loaded without WebP"
+msgstr "bez podpory WebP"
+
+msgid "not loaded"
+msgstr "nenačteno"
+
+msgid "Compress existing JPEGs"
+msgstr "Komprese stávajících souborů JPEG"
+
+msgid "WebP conversion is available through ImageMagick and GD."
+msgstr "Převod na WebP umožňují ImageMagick i GD."
+
+msgid "WebP conversion is available through ImageMagick."
+msgstr "Převod na WebP umožňuje ImageMagick."
+
+msgid "WebP conversion is available through GD."
+msgstr "Převod na WebP umožňuje GD."
+
+msgid ""
+"WebP conversion is not available because neither the Imagick nor GD PHP "
+"extension is loaded."
+msgstr "Chybí rozšíření PHP Imagick i GD. Převod na WebP není dostupný."
+
+msgid ""
+"WebP conversion is not available because ImageMagick and GD are loaded "
+"without WebP support."
+msgstr "ImageMagick ani GD nepodporují WebP. Převod není dostupný."
+
+msgid ""
+"WebP conversion is not available because ImageMagick is loaded without "
+"WebP support."
+msgstr "ImageMagick nepodporuje WebP. Převod není dostupný."
+
+msgid ""
+"WebP conversion is not available because GD is loaded without WebP "
+"support."
+msgstr "GD nepodporuje WebP. Převod není dostupný."
+
+msgid ""
+"WebP conversion is not available. Ask your hosting provider to enable the"
+" Imagick extension with WebP support or GD with WebP support."
+msgstr ""
+"Převod není dostupný. Požádejte poskytovatele hostingu o zapnutí "
+"rozšíření Imagick nebo GD s podporou WebP."
+
+msgid ""
+"Recompress JPEG files in uploads without changing their format, "
+"dimensions or URLs. PNG and WebP files are skipped."
+msgstr ""
+"Znovu zkomprimuje soubory JPEG v adresáři uploads. Formát, rozměry i "
+"adresy URL zůstanou stejné. Soubory PNG a WebP se přeskočí."
+
+msgid ""
+"Only smaller results replace originals. Compression is lossy and "
+"irreversible. Back up the entire uploads folder first."
+msgstr ""
+"Originál se přepíše pouze menším souborem. Komprese je ztrátová a "
+"nevratná. Nejprve zálohujte celý adresář uploads."
+
+msgid "ImageMagick preserves EXIF data, colour profiles and orientation."
+msgstr "ImageMagick zachovává údaje EXIF, barevné profily a orientaci."
+
+msgid ""
+"GD discards EXIF data. Photos that depend on EXIF orientation may appear "
+"rotated."
+msgstr ""
+"GD odstraní údaje EXIF. Fotografie s orientací uloženou v EXIF se mohou "
+"zobrazit otočené."
+
+msgid ""
+"Neither Imagick nor GD (with JPEG support) is available. Compression is "
+"disabled."
+msgstr "Chybí Imagick i GD s podporou JPEG. Komprese je vypnutá."
+
+msgid "JPEG quality (1–100)"
+msgstr "Kvalita JPEG (1–100)"
+
+msgid "Lower = smaller files. 80–82 is a good balance."
+msgstr "Nižší hodnota znamená menší soubory. Doporučená hodnota je 80–82."
+
+msgid "Only overwrite if smaller by at least (%)"
+msgstr "Minimální úspora pro přepsání (%)"
+
+msgid "Skip files smaller than (KB)"
+msgstr "Přeskočit soubory menší než (KB)"
+
+msgid "Small thumbnails rarely shrink further."
+msgstr "U malých náhledů bývá úspora minimální."
+
+msgid "Limit to subfolder (optional)"
+msgstr "Omezit na podsložku (volitelné)"
+
+msgid "Relative to the uploads folder. Leave empty to process the whole library."
+msgstr ""
+"Cesta je relativní k adresáři uploads. Pro celou knihovnu ponechte pole "
+"prázdné."
+
+msgid "I have a backup and understand this overwrites originals."
+msgstr "Mám zálohu a rozumím tomu, že se přepíšou originály."
+
+msgid "Start compression"
+msgstr "Spustit kompresi"
+
+msgid "Stop"
+msgstr "Zastavit"
+
+msgid "e.g. 2025 or 2025/06"
+msgstr "např. 2025 nebo 2025/06"
+
+msgid "Scanning files…"
+msgstr "Procházím soubory…"
+
+msgid "Stop requested – finishing current batch…"
+msgstr "Zastavuji po dokončení aktuální dávky…"
+
+msgid "No matching files found."
+msgstr "Nebyly nalezeny odpovídající soubory."
+
+msgid "unknown"
+msgstr "neznámá chyba"
+
+msgid "– skipped"
+msgstr "– přeskočeno"
+
+msgid "✗ error"
+msgstr "✗ chyba"
+
+msgid "Error: "
+msgstr "Chyba: "
+
+msgid "Scan failed: "
+msgstr "Procházení selhalo: "
+
+msgid "Network error: "
+msgstr "Chyba sítě: "
+
+msgid "Stopped at "
+msgstr "Zastaveno po "
+
+msgid "Found "
+msgstr "Počet nalezených souborů: "
+
+msgid "Done. Saved a total of "
+msgstr "Hotovo. Celková úspora: "
+
+msgid " processed – "
+msgstr " zpracováno – "
+
+msgid " compressed, "
+msgstr " zkomprimováno, "
+
+msgid " skipped, "
+msgstr " přeskočeno, "
+
+msgid " errors – saved "
+msgstr " chyb – úspora "
+
+msgid " candidate files."
+msgstr "."
+
+msgid "Resume"
+msgstr "Pokračovat"
+
+msgid "Estimated memory for decoding this image exceeds the available PHP memory."
+msgstr "Na zpracování obrázku není v PHP dostatek paměti."
+
+msgid "Cannot load image editor: "
+msgstr "Editor obrázků nelze načíst: "
+
+msgid "Cannot read image dimensions."
+msgstr "Nelze načíst rozměry obrázku."
+
+msgid "Resizing failed: "
+msgstr "Změna rozměrů selhala: "
+
+msgid "Resizing did not produce the requested dimensions."
+msgstr "Výsledný obrázek nemá požadované rozměry."
+
+msgid "Cannot set image quality: "
+msgstr "Nelze nastavit kvalitu obrázku: "
+
+msgid "Cannot save WebP: "
+msgstr "Nelze uložit WebP: "
+
+msgid "The saved WebP is invalid or exceeds the configured dimensions."
+msgstr "Uložený soubor WebP je neplatný nebo překračuje nastavené rozměry."
+
+msgid ""
+" Upload rejected. Check the image dimensions and server limits, then try "
+"again."
+msgstr ""
+" Nahrávání bylo odmítnuto. Zkontrolujte rozměry a limity serveru a zkuste"
+" to znovu."
+
+msgid "forbidden"
+msgstr "Nemáte oprávnění."
+
+msgid "no image library available"
+msgstr "Chybí knihovna pro práci s obrázky."
+
+msgid "uploads directory not found"
+msgstr "Adresář uploads nebyl nalezen."
+
+msgid "invalid subfolder"
+msgstr "Neplatná podsložka."
+
+msgid "subfolder not found inside uploads"
+msgstr "Podsložka v adresáři uploads nebyla nalezena."
+
+msgid "Failed to scan the uploads directory."
+msgstr "Adresář uploads se nepodařilo projít."
+
+msgid "session expired, please start again"
+msgstr "Platnost dávky vypršela. Spusťte kompresi znovu."
+
+msgid "outside uploads"
+msgstr "mimo adresář uploads"
+
+msgid "outside uploads or symbolic link"
+msgstr "mimo adresář uploads nebo symbolický odkaz"
+
+msgid "cannot open lock"
+msgstr "nelze otevřít zámek"
+
+msgid "already being processed"
+msgstr "již se zpracovává"
+
+msgid "source changed"
+msgstr "zdroj se změnil"
+
+msgid "not writable"
+msgstr "zápis není možný"
+
+msgid "not an image"
+msgstr "soubor není obrázek"
+
+msgid "png (lossless)"
+msgstr "bezztrátový PNG"
+
+msgid "unsupported format"
+msgstr "nepodporovaný formát"
+
+msgid "estimated memory exceeds server limit"
+msgstr "odhad paměti překračuje limit serveru"
+
+msgid "ICC profile requires ImageMagick"
+msgstr "profil ICC vyžaduje ImageMagick"
+
+msgid "unreadable"
+msgstr "nelze číst"
+
+msgid "cannot create temporary file"
+msgstr "nelze vytvořit dočasný soubor"
+
+msgid "encode failed"
+msgstr "kódování selhalo"
+
+msgid "dimension mismatch"
+msgstr "rozměry nesouhlasí"
+
+msgid "no gain"
+msgstr "nedostatečná úspora"
+
+msgid "replacement failed"
+msgstr "nahrazení selhalo"
+
+msgid "JPG/PNG uploads are rejected until server WebP support is enabled."
+msgstr "Soubory JPG a PNG lze nahrát až po zapnutí podpory WebP na serveru."

@@ -1,6 +1,7 @@
 <?php
 // Run with: php tests/upload-failures.php (requires GD with WebP).
 define('ABSPATH', __DIR__ . '/');
+function __($text,$domain) {return $text;}
 function add_action(...$a) {} function add_filter(...$a) {}
 function plugin_basename($p) {return basename($p);} function plugin_dir_path($p) {return __DIR__.'/missing/';}
 function wp_upload_dir() {return ['basedir'=>$GLOBALS['dir']];}
@@ -27,7 +28,12 @@ class TestEditor {
     function save($p,$m) {
         if ($GLOBALS['mode']==='save-error') {file_put_contents($p,'partial'); return new WP_Error();}
         if ($GLOBALS['mode']==='invalid-output') {file_put_contents($p,'invalid'); return ['path'=>$p];}
-        $image=imagecreatetruecolor($GLOBALS['mode']==='oversized-output'?2400:23,16);
+        $width = match ($GLOBALS['mode']) {
+            'oversized-output' => 2400,
+            'wrong-dimensions' => 23,
+            default => $this->size['width'],
+        };
+        $image=imagecreatetruecolor($width, $this->size['height']);
         imagewebp($image,$p); imagedestroy($image);
         return ['path'=>$p];
     }
@@ -37,7 +43,7 @@ $plugin=new Auto_WebP_Converter();
 $dir=sys_get_temp_dir().'/awc-test-'.bin2hex(random_bytes(8));
 mkdir($dir);
 try {
-    foreach (['unsupported','load-error','missing-size','resize-error','unchanged','quality-error','save-error','invalid-output','oversized-output','success','invalid-settings'] as $mode) {
+    foreach (['unsupported','load-error','missing-size','resize-error','unchanged','quality-error','save-error','invalid-output','oversized-output','wrong-dimensions','success','invalid-settings'] as $mode) {
         $GLOBALS['mode']=$mode;
         $GLOBALS['options']=$mode==='invalid-settings'?['awc_max_width'=>0,'awc_max_height'=>0]:[];
         $path=$dir.'/test.jpg'; $output=$dir.'/test.webp';
@@ -45,7 +51,12 @@ try {
         $result=$plugin->handle_upload(['file'=>$path,'url'=>'https://example.test/uploads/test.jpg','type'=>'image/jpeg']);
         $success=in_array($mode,['success','invalid-settings'],true);
         clearstatcache();
-        if ($success) {
+        if ($mode === 'wrong-dimensions') {
+            if (($result['file'] ?? '') !== $path || file_get_contents($path) !== 'isolated test upload' || is_file($output)) {
+                throw new Exception('Unexpected dimensions must preserve the upload');
+            }
+            unlink($path);
+        } elseif ($success) {
             if (($result['type']??'')!=='image/webp'||!is_file($output)||is_file($path)) throw new Exception($mode);
         } elseif (empty($result['error'])||isset($result['file'])||is_file($path)||is_file($output)) {
             throw new Exception($mode);

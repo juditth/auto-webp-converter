@@ -24,7 +24,7 @@ try {
     $lock = fopen(sys_get_temp_dir() . '/awc-' . hash('sha256', realpath($path)) . '.lock', 'c');
     flock($lock, LOCK_EX);
     $result = $method->invoke($plugin, $path, 30, 0);
-    verify_awc($result['reason'] === 'already being processed' && file_get_contents($path) === $original, 'competing conversion preserves original');
+    verify_awc($result['status'] === 'skipped' && $result['reason'] === __('already being processed', 'auto-webp-converter') && file_get_contents($path) === $original, 'competing conversion preserves original');
     fclose($lock);
     $outside = wp_tempnam('awc-outside');
     file_put_contents($outside, $original);

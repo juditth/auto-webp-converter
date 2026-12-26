@@ -1,0 +1,198 @@
+/* Atlas settings. Source: atlas-standards/atlas-admin.css */
+.atlas-admin {
+    --aa-accent: var(--wp-admin-theme-color, #2271b1);
+    --aa-line: #dcdcde;
+    --aa-ink: #1d2327;
+    --aa-sub: #50575e;
+    --aa-paper: white;
+    --aa-gap: clamp(14px, 3vw, 24px);
+    max-width: 900px;
+    color: var(--aa-ink);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.atlas-admin .aa-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 28px 0 22px;
+}
+.atlas-admin .aa-head::before {
+    content: "";
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background: var(--aa-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='white' d='M4 31 16 8l2.9 5.6L10 31zm10 0L26 8l11 23h-6L26 19.8 20 31z'/%3E%3C/svg%3E") center/76% no-repeat;
+}
+.atlas-admin .aa-head h1 {
+    color: inherit;
+    font-size: clamp(21px, 3vw, 25px);
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -.025em;
+    padding: 0;
+    margin: 0;
+}
+.atlas-admin .aa-head small {
+    color: var(--aa-sub);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: normal;
+    margin-inline-start: 6px;
+    vertical-align: middle;
+}
+.atlas-admin .aa-head p, .atlas-admin .aa-row .description {
+    margin: 3px 0 0;
+    line-height: 1.5;
+    color: var(--aa-sub);
+    font-size: 13px;
+    font-style: normal;
+}
+.atlas-admin .aa-section {
+    background: var(--aa-paper);
+    border: 1px solid var(--aa-line);
+    border-radius: 9px;
+    margin: 12px 0;
+    box-shadow: 0 1px 2px #1d232706;
+}
+.atlas-admin .aa-section > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    padding: 17px var(--aa-gap);
+    border-radius: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    list-style: none;
+}
+.atlas-admin summary::-webkit-details-marker { display:none }
+.atlas-admin summary .dashicons { color: var(--aa-accent) }
+.atlas-admin .aa-section > summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex: none;
+    margin-inline-start: auto;
+    border: solid var(--aa-sub);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+.atlas-admin .aa-section[open] > summary::after { transform: translateY(2px) rotate(225deg) }
+.atlas-admin .aa-section[open] > summary {
+    border-bottom: 1px solid var(--aa-line);
+    border-radius: 9px 9px 0 0;
+}
+.atlas-admin summary:hover { color: var(--aa-accent) }
+.atlas-admin .aa-body {
+    padding: 4px var(--aa-gap);
+    overflow-wrap: anywhere;
+}
+.atlas-admin .aa-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 2px var(--aa-gap);
+    align-items: center;
+    padding: 17px 0;
+    margin: 0;
+    cursor: pointer;
+}
+.atlas-admin .aa-row + .aa-row { border-top: 1px solid var(--aa-line) }
+.atlas-admin .aa-row strong { font-weight: 600; font-size: 14px }
+.atlas-admin .aa-row .description { grid-column: 1; margin: 0 }
+.atlas-admin .aa-row > input {
+    grid-area: 1 / 2 / 3;
+    margin: 0;
+}
+.atlas-admin :is(input[type=number], input[type=text], input[type=url], input[type=search], textarea) {
+    box-sizing: border-box;
+    max-width: 100%;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 44px;
+    padding: 9px 14px;
+    border-radius: 5px;
+    background: var(--aa-paper);
+    color: var(--aa-ink);
+    border: 1px solid #8c8f94;
+}
+.atlas-admin input[type=number] { width: 124px; text-align: end }
+.atlas-admin .aa-row input[type=checkbox] {
+    appearance: none;
+    width: 38px;
+    height: 22px;
+    min-height: 0;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    box-shadow: none;
+    padding: 0;
+    background: #646970;
+    cursor: pointer;
+}
+.atlas-admin .aa-row input[type=checkbox]::before {
+    content: "";
+    display: block;
+    float: none;
+    width: 16px;
+    height: 16px;
+    margin: 2px;
+    border-radius: 50%;
+    background: white;
+    transition: transform .15s;
+}
+.atlas-admin .aa-row input:checked { background: var(--aa-accent) }
+.atlas-admin .aa-row input:checked::before { transform: translateX(16px) }
+.atlas-admin :is(summary, input, textarea, a):focus-visible {
+    outline: 2px solid var(--aa-accent);
+    outline-offset: 3px;
+}
+.atlas-admin .aa-body textarea { max-width: 100%; width: 100%; margin: 8px 0 }
+.atlas-admin .aa-body code { white-space: normal; overflow-wrap: anywhere }
+.atlas-admin .aa-scroll { overflow-x: auto }
+.atlas-admin .aa-status {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--aa-sub);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.atlas-admin .aa-status::before { content:""; border-radius:50%; width:8px; height:8px; background:#996800 }
+.atlas-admin .aa-ready::before { background:#008a20 }
+.atlas-admin p.submit { padding: 0; margin: 20px 0 26px }
+.atlas-admin .submit .button-primary {
+    font-size: 14px;
+    padding: 4px 18px;
+    border-radius: 5px;
+    line-height: 30px;
+}
+.atlas-admin .aa-nav {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--aa-line);
+}
+.atlas-admin .aa-nav a {
+    padding: 8px 0 10px;
+    text-decoration: none;
+    font-weight: 500;
+    color: var(--aa-sub);
+}
+.atlas-admin .aa-nav :is(a:hover, [aria-current]) { color: var(--aa-accent) }
+.atlas-admin .aa-nav [aria-current] { border-bottom: 2px solid currentColor }
+@media (max-width: 500px) {
+    .atlas-admin input[type=number] { width: 108px }
+    .atlas-admin :is(input[type=number], input[type=text], input[type=url], input[type=search], textarea) { font-size: 16px }
+    .atlas-admin .aa-section > summary:has(.aa-status) { flex-wrap:wrap }
+    .atlas-admin .aa-status { order:1; width:100%; margin-inline-start:32px }
+    .atlas-admin .aa-head { gap: 10px }
+    .atlas-admin .aa-head::before { width:36px; height:36px }
+}
+@media (prefers-reduced-motion: reduce) {
+    .atlas-admin .aa-row input::before { transition:none }
+}
+@media (forced-colors: active) {
+    .atlas-admin .aa-row input[type=checkbox] { appearance: auto }
+    .atlas-admin .aa-row input::before { display:none }
+}

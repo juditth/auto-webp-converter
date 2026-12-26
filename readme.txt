@@ -1,9 +1,9 @@
 === Atlas WebP Converter ===
 Contributors: jitka88
 Tags: webp, convert, image optimization, resize, to webp
-Requires at least: 6.0
-Tested up to: 6.9
-Stable tag: 1.1.4
+Requires at least: 7.0
+Tested up to: 7.2
+Stable tag: 2.0.0
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -82,6 +82,14 @@ The plugin processes images locally on your server and does not send image data 
 Note on image metadata: when re-compressing existing JPEG files with the ImageMagick engine, embedded EXIF metadata (which can include the date taken, camera model and **GPS location**) is preserved. If you do not want location data embedded in publicly accessible images, strip metadata before publishing.
 
 == Changelog ==
+
+= 2.0.0 =
+
+* Require WordPress 7.0 or later and PHP 8.2 or later.
+* Introduce the shared Atlas settings interface and Czech translations.
+* Verify WebP output dimensions before replacing the source image.
+* Allow administrators to stop JPEG compression after the current batch and resume in the same open tab while the session is valid.
+* Bind batches to the initiating administrator and check the file path again before processing. Back up uploads before recompressing JPEGs.
 
 = 1.1.4 =
 * Fix WebP conversion and thumbnail generation for PNG files with a recognised sRGB profile, including Zoner exports on GD-only servers.

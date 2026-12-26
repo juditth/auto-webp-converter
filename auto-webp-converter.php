@@ -2,19 +2,25 @@
 /**
  * Plugin Name: Atlas WebP Converter
  * Description: Automatically converts uploaded images to WebP, resizes them, and optionally deletes originals.
- * Version:     1.1.4
- * Author:      Jitka Klingenbergová
- * Author URI:  https://vyladeny-web.cz/atlas-plugins/
- * License:     GPLv2 or later
+ * Version: 2.0.0
+ * Author: Jitka Klingenbergová
+ * Author URI: https://vyladeny-web.cz/atlas-plugins/
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: auto-webp-converter
  * Domain Path: /languages
- * Requires at least: 6.0
+ * Requires at least: 7.0
  * Requires PHP: 8.2
+ * Update URI: https://vyladeny-web.cz/plugins/auto-webp-converter/
  */
 
 if (!defined('ABSPATH')) {
 	exit;
 }
+
+add_action('init', static function (): void {
+	load_plugin_textdomain('auto-webp-converter', false, dirname(plugin_basename(__FILE__)) . '/languages');
+}, 0);
 
 class Auto_WebP_Converter
 {
@@ -22,6 +28,7 @@ class Auto_WebP_Converter
 	public function __construct()
 	{
 		add_action('admin_menu', array($this, 'add_settings_page'));
+		add_action('admin_enqueue_scripts', array($this, 'enqueue_admin_style'));
 		add_action('admin_init', array($this, 'register_settings'));
 		add_action('admin_init', array($this, 'maybe_cleanup_legacy_log'));
 		add_action('admin_notices', array($this, 'render_dependency_notice'));
@@ -134,7 +141,7 @@ class Auto_WebP_Converter
 		// Reject attachment creation and remove this failed upload from disk.
 		wp_delete_file($file['file']);
 		return array('error' => 'Atlas WebP Converter: ' . basename($file['file']) . ' — ' . $reason
-			. ' Upload rejected. Check the image dimensions and server limits, then try again.');
+			. __(' Upload rejected. Check the image dimensions and server limits, then try again.', 'auto-webp-converter'));
 	}
 
 	public function maybe_cleanup_legacy_log()
@@ -187,33 +194,33 @@ class Auto_WebP_Converter
 	{
 		if ($status['supported']) {
 			if ($status['imagick_webp'] && $status['gd_webp']) {
-				return 'WebP conversion is available through ImageMagick and GD.';
+				return __('WebP conversion is available through ImageMagick and GD.', 'auto-webp-converter');
 			}
 
 			if ($status['imagick_webp']) {
-				return 'WebP conversion is available through ImageMagick.';
+				return __('WebP conversion is available through ImageMagick.', 'auto-webp-converter');
 			}
 
-			return 'WebP conversion is available through GD.';
+			return __('WebP conversion is available through GD.', 'auto-webp-converter');
 		}
 
 		if (!$status['imagick_loaded'] && !$status['gd_loaded']) {
-			return 'WebP conversion is not available because neither the Imagick nor GD PHP extension is loaded.';
+			return __('WebP conversion is not available because neither the Imagick nor GD PHP extension is loaded.', 'auto-webp-converter');
 		}
 
 		if ($status['imagick_loaded'] && !$status['imagick_webp'] && $status['gd_loaded'] && !$status['gd_webp']) {
-			return 'WebP conversion is not available because ImageMagick and GD are loaded without WebP support.';
+			return __('WebP conversion is not available because ImageMagick and GD are loaded without WebP support.', 'auto-webp-converter');
 		}
 
 		if ($status['imagick_loaded'] && !$status['imagick_webp']) {
-			return 'WebP conversion is not available because ImageMagick is loaded without WebP support.';
+			return __('WebP conversion is not available because ImageMagick is loaded without WebP support.', 'auto-webp-converter');
 		}
 
 		if ($status['gd_loaded'] && !$status['gd_webp']) {
-			return 'WebP conversion is not available because GD is loaded without WebP support.';
+			return __('WebP conversion is not available because GD is loaded without WebP support.', 'auto-webp-converter');
 		}
 
-		return 'WebP conversion is not available. Ask your hosting provider to enable the Imagick extension with WebP support or GD with WebP support.';
+		return __('WebP conversion is not available. Ask your hosting provider to enable the Imagick extension with WebP support or GD with WebP support.', 'auto-webp-converter');
 	}
 
 	public function render_dependency_notice()
@@ -229,55 +236,69 @@ class Auto_WebP_Converter
 
 		echo '<div class="notice notice-error"><p><strong>Atlas WebP Converter:</strong> '
 			. esc_html($this->get_webp_support_message($status))
-			. ' JPG/PNG uploads are rejected until server WebP support is enabled.</p></div>';
+			. ' ' . esc_html__('JPG/PNG uploads are rejected until server WebP support is enabled.', 'auto-webp-converter') . '</p></div>';
+	}
+
+	public function enqueue_admin_style($hook)
+	{
+		if ($hook === 'settings_page_auto-webp-converter') {
+			wp_enqueue_style('atlas-webp-ui', plugins_url('atlas-admin.css', __FILE__), array('dashicons'), (string) filemtime(__DIR__ . '/atlas-admin.css'));
+		}
 	}
 
 	public function render_settings_page()
 	{
 		$webp_status = $this->get_webp_support_status();
+		$version = get_file_data(__FILE__, array('version' => 'Version'))['version'];
 		?>
-		<div class="wrap">
-			<h1>Atlas WebP Converter Settings</h1>
-			<div class="notice <?php echo $webp_status['supported'] ? 'notice-success' : 'notice-error'; ?> inline">
-				<p><strong>Server WebP support:</strong> <?php echo esc_html($this->get_webp_support_message($webp_status)); ?></p>
-				<ul>
-					<li>HEIC to WebP: <?php echo $webp_status['heic_webp'] ? 'available' : 'unavailable'; ?></li>
-					<li>ImageMagick / Imagick: <?php echo esc_html($webp_status['imagick_webp'] ? 'available with WebP' : ($webp_status['imagick_loaded'] ? 'loaded without WebP' : 'not loaded')); ?></li>
-					<li>GD: <?php echo esc_html($webp_status['gd_webp'] ? 'available with WebP' : ($webp_status['gd_loaded'] ? 'loaded without WebP' : 'not loaded')); ?></li>
-				</ul>
-			</div>
+		<div class="wrap atlas-admin">
+			<header class="aa-head"><div>
+				<h1>Atlas WebP Converter <small>v<?php echo esc_html($version); ?></small></h1>
+				<p><?php esc_html_e('Convert new uploads to WebP and manage existing JPEG files.', 'auto-webp-converter'); ?></p>
+			</div></header>
 			<form method="post" action="options.php">
 				<?php settings_fields('awc_settings_group'); ?>
 				<?php do_settings_sections('awc_settings_group'); ?>
-				<table class="form-table">
-					<tr valign="top">
-						<th scope="row">Max Width (px)</th>
-						<td><input type="number" name="awc_max_width" min="1" max="10000"
-								value="<?php echo esc_attr(get_option('awc_max_width', 2300)); ?>" /></td>
-					</tr>
-					<tr valign="top">
-						<th scope="row">Max Height (px)</th>
-						<td><input type="number" name="awc_max_height" min="1" max="10000"
-								value="<?php echo esc_attr(get_option('awc_max_height', 2300)); ?>" /></td>
-					</tr>
-					<tr valign="top">
-						<th scope="row">Quality (0-100)</th>
-						<td><input type="number" name="awc_quality"
-								value="<?php echo esc_attr(get_option('awc_quality', 95)); ?>" min="0" max="100" /></td>
-					</tr>
-					<tr valign="top">
-						<th scope="row">Original Files</th>
-						<td>
-							<input type="checkbox" name="awc_delete_originals" value="1" <?php checked(1, get_option('awc_delete_originals', 1), true); ?> />
-							<label for="awc_delete_originals">Delete original uploaded file? (If unchecked, original will be
-								renamed to <code>_original</code>)</label>
-						</td>
-					</tr>
-				</table>
+				<details class="aa-section" open>
+					<summary><span class="dashicons dashicons-format-image" aria-hidden="true"></span><?php esc_html_e('Image conversion', 'auto-webp-converter'); ?></summary>
+					<div class="aa-body">
+						<label class="aa-row"><strong><?php esc_html_e('Maximum width (px)', 'auto-webp-converter'); ?></strong>
+							<span class="description"><?php esc_html_e('Wider images are scaled down proportionally.', 'auto-webp-converter'); ?></span>
+							<input type="number" name="awc_max_width" min="1" max="10000" value="<?php echo esc_attr(get_option('awc_max_width', 2300)); ?>">
+						</label>
+						<label class="aa-row"><strong><?php esc_html_e('Maximum height (px)', 'auto-webp-converter'); ?></strong>
+							<span class="description"><?php esc_html_e('Smaller images keep their original dimensions.', 'auto-webp-converter'); ?></span>
+							<input type="number" name="awc_max_height" min="1" max="10000" value="<?php echo esc_attr(get_option('awc_max_height', 2300)); ?>">
+						</label>
+						<label class="aa-row"><strong><?php esc_html_e('WebP quality (%)', 'auto-webp-converter'); ?></strong>
+							<span class="description"><?php esc_html_e('Lower values produce smaller files with less detail.', 'auto-webp-converter'); ?></span>
+							<input type="number" name="awc_quality" min="0" max="100" value="<?php echo esc_attr(get_option('awc_quality', 95)); ?>">
+						</label>
+						<label class="aa-row"><strong><?php esc_html_e('Delete original files', 'auto-webp-converter'); ?></strong>
+							<span class="description"><?php esc_html_e('Permanently remove the source after conversion. Turn off to keep a copy with the _original suffix.', 'auto-webp-converter'); ?></span>
+							<input type="checkbox" name="awc_delete_originals" value="1" <?php checked(1, get_option('awc_delete_originals', 1)); ?>>
+						</label>
+					</div>
+				</details>
+				<details class="aa-section" <?php if (!$webp_status['supported']) echo 'open'; ?>>
+					<summary><span class="dashicons dashicons-database" aria-hidden="true"></span><?php esc_html_e('Server support', 'auto-webp-converter'); ?>
+						<span class="aa-status <?php echo $webp_status['supported'] ? 'aa-ready' : ''; ?>"><?php echo $webp_status['supported'] ? esc_html__('WebP available', 'auto-webp-converter') : esc_html__('WebP unavailable', 'auto-webp-converter'); ?></span>
+					</summary>
+					<div class="aa-body">
+						<p><?php echo esc_html($this->get_webp_support_message($webp_status)); ?></p>
+						<ul>
+							<li><?php esc_html_e('HEIC to WebP', 'auto-webp-converter'); ?>: <?php echo $webp_status['heic_webp'] ? esc_html__('available', 'auto-webp-converter') : esc_html__('unavailable', 'auto-webp-converter'); ?></li>
+							<li>Imagick: <?php echo $webp_status['imagick_webp'] ? esc_html__('available with WebP', 'auto-webp-converter') : ($webp_status['imagick_loaded'] ? esc_html__('loaded without WebP', 'auto-webp-converter') : esc_html__('not loaded', 'auto-webp-converter')); ?></li>
+							<li>GD: <?php echo $webp_status['gd_webp'] ? esc_html__('available with WebP', 'auto-webp-converter') : ($webp_status['gd_loaded'] ? esc_html__('loaded without WebP', 'auto-webp-converter') : esc_html__('not loaded', 'auto-webp-converter')); ?></li>
+						</ul>
+					</div>
+				</details>
 				<?php submit_button(); ?>
 			</form>
-
-			<?php $this->render_bulk_section(); ?>
+			<details class="aa-section">
+				<summary><span class="dashicons dashicons-images-alt2" aria-hidden="true"></span><?php esc_html_e('Compress existing JPEGs', 'auto-webp-converter'); ?></summary>
+				<div class="aa-body"><?php $this->render_bulk_section(); ?></div>
+			</details>
 		</div>
 		<?php
 	}
@@ -407,7 +428,7 @@ class Auto_WebP_Converter
 			}
 		}
 		if ($input_size && $this->exceeds_memory_budget($input_size)) {
-			return $this->report_processing_failure($file, 'Estimated memory for decoding this image exceeds the available PHP memory.');
+			return $this->report_processing_failure($file, __('Estimated memory for decoding this image exceeds the available PHP memory.', 'auto-webp-converter'));
 		}
 		if ($heic || $profiled) {
 			require_once ABSPATH . WPINC . '/class-wp-image-editor.php';
@@ -426,7 +447,7 @@ class Auto_WebP_Converter
 			$editor = wp_get_image_editor($file_path);
 		}
 		if (is_wp_error($editor)) {
-			return $this->report_processing_failure($file, 'Cannot load image editor: ' . $editor->get_error_message());
+			return $this->report_processing_failure($file, __('Cannot load image editor: ', 'auto-webp-converter') . $editor->get_error_message());
 		}
 
 		$this->apply_exif_orientation($editor, $file_path, $type);
@@ -439,17 +460,17 @@ class Auto_WebP_Converter
 		// Resize if needed
 		$size = $editor->get_size();
 		if (empty($size['width']) || empty($size['height'])) {
-			return $this->report_processing_failure($file, 'Cannot read image dimensions.');
+			return $this->report_processing_failure($file, __('Cannot read image dimensions.', 'auto-webp-converter'));
 		}
 		if ($size['width'] > $max_w || $size['height'] > $max_h) {
 			$this->log("Resizing image. Original: {$size['width']}x{$size['height']}. Max: {$max_w}x{$max_h}.");
 			$resized = $editor->resize($max_w, $max_h, false);
 			if (is_wp_error($resized)) {
-				return $this->report_processing_failure($file, 'Resizing failed: ' . $resized->get_error_message());
+				return $this->report_processing_failure($file, __('Resizing failed: ', 'auto-webp-converter') . $resized->get_error_message());
 			}
 			$size = $editor->get_size();
 			if (empty($size['width']) || empty($size['height']) || $size['width'] > $max_w || $size['height'] > $max_h) {
-				return $this->report_processing_failure($file, 'Resizing did not produce the requested dimensions.');
+				return $this->report_processing_failure($file, __('Resizing did not produce the requested dimensions.', 'auto-webp-converter'));
 			}
 		} else {
 			$this->log("No resizing needed. Dimensions: {$size['width']}x{$size['height']} are within limits.");
@@ -458,7 +479,7 @@ class Auto_WebP_Converter
 		// Make sure we set quality
 		$quality_result = $editor->set_quality($quality);
 		if (is_wp_error($quality_result)) {
-			return $this->report_processing_failure($file, 'Cannot set image quality: ' . $quality_result->get_error_message());
+			return $this->report_processing_failure($file, __('Cannot set image quality: ', 'auto-webp-converter') . $quality_result->get_error_message());
 		}
 
 		// Save as WebP
@@ -470,14 +491,21 @@ class Auto_WebP_Converter
 
 		if (is_wp_error($saved)) {
 			wp_delete_file($new_path);
-			return $this->report_processing_failure($file, 'Cannot save WebP: ' . $saved->get_error_message());
+			return $this->report_processing_failure($file, __('Cannot save WebP: ', 'auto-webp-converter') . $saved->get_error_message());
 		}
 
 		// Verify the actual output before accepting the upload or removing its source.
 		$output_size = @getimagesize($new_path);
 		if (!$output_size || $output_size['mime'] !== 'image/webp' || $output_size[0] > $max_w || $output_size[1] > $max_h) {
 			wp_delete_file($new_path);
-			return $this->report_processing_failure($file, 'The saved WebP is invalid or exceeds the configured dimensions.');
+			return $this->report_processing_failure($file, __('The saved WebP is invalid or exceeds the configured dimensions.', 'auto-webp-converter'));
+		}
+
+		if ($output_size[0] !== (int) $size['width'] || $output_size[1] !== (int) $size['height']) {
+			// A valid but differently sized image must never replace its source.
+			wp_delete_file($new_path);
+			$this->log('Keeping original: WebP dimensions differ from the editor output.');
+			return $file;
 		}
 
 		$this->log("Successfully converted to WebP: " . basename($new_path));
@@ -500,11 +528,10 @@ class Auto_WebP_Converter
 				WP_Filesystem();
 			}
 
-			if ($wp_filesystem) {
-				$wp_filesystem->move($file_path, $original_renamed);
+			if ($wp_filesystem && $wp_filesystem->move($file_path, $original_renamed)) {
 				$this->log("Renamed original file to: " . basename($original_renamed));
 			} else {
-				$this->log("WP_Filesystem not available. Failed to rename original file: " . basename($original_renamed));
+				$this->log("Failed to rename original file: " . basename($original_renamed));
 			}
 		}
 
@@ -556,61 +583,19 @@ class Auto_WebP_Converter
 		$imagick = class_exists('Imagick');
 		$nonce = wp_create_nonce('awc_bulk');
 		?>
-		<hr style="margin:36px 0 24px;" />
-		<h2>Compress Existing Files</h2>
-		<p class="description" style="max-width:820px;">
-			Reduces the physical file size of images <strong>already in your media library</strong> &ndash; uploaded
-			before this plugin was active, or by other tools. It walks the <code>uploads</code> folder and re-encodes
-			each JPEG at the quality you choose below. <strong>Only JPEG files are processed &ndash; PNG and WebP are
-			skipped</strong> (PNG is lossless, WebP is already compressed). This does <strong>not</strong> convert
-			anything to WebP; it only makes the existing JPEGs smaller.
-		</p>
-
-		<div style="display:flex;gap:20px;flex-wrap:wrap;max-width:1000px;margin:18px 0;">
-			<div style="flex:1;min-width:230px;background:#f0f6fc;border-left:4px solid #2271b1;padding:12px 16px;">
-				<strong>What happens</strong>
-				<ul style="margin:8px 0 0;list-style:disc;padding-left:18px;">
-					<li>Only <strong>JPEG</strong> is processed &ndash; PNG and WebP are skipped.</li>
-					<li>Each JPEG is re-compressed <em>in place</em>.</li>
-					<li>A file is overwritten <strong>only if the result is actually smaller</strong>.</li>
-					<li>Safe to run repeatedly &ndash; already-small files are skipped.</li>
-				</ul>
-			</div>
-			<div style="flex:1;min-width:230px;background:#edfaef;border-left:4px solid #00a32a;padding:12px 16px;">
-				<strong>What is preserved</strong>
-				<ul style="margin:8px 0 0;list-style:disc;padding-left:18px;">
-					<li>File name, format and pixel dimensions.</li>
-					<li>EXIF metadata &ndash; date taken, GPS, camera (with ImageMagick).</li>
-					<li>Colour profile and image orientation.</li>
-				</ul>
-			</div>
-			<div style="flex:1;min-width:230px;background:#fcf9e8;border-left:4px solid #dba617;padding:12px 16px;">
-				<strong>What never changes</strong>
-				<ul style="margin:8px 0 0;list-style:disc;padding-left:18px;">
-					<li>The database and attachment metadata.</li>
-					<li>Image URLs &ndash; no links break.</li>
-					<li>Generated thumbnail sizes.</li>
-				</ul>
-			</div>
-		</div>
-
-		<p style="max-width:820px;">
-			<strong>Re-compression is lossy and cannot be undone &ndash; make a full backup of your
-			<code>uploads</code> folder first.</strong>
-		</p>
-
-			<?php if (!$available): ?>
+		<p><?php esc_html_e('Recompress JPEG files in uploads without changing their format, dimensions or URLs. PNG and WebP files are skipped.', 'auto-webp-converter'); ?></p>
+		<p><strong><?php esc_html_e('Only smaller results replace originals. Compression is lossy and irreversible. Back up the entire uploads folder first.', 'auto-webp-converter'); ?></strong></p>
+		<?php if (!$available): ?>
 				<div class="notice notice-error inline">
-					<p>Neither Imagick nor GD (with JPEG support) is available. Compression is disabled.</p>
+					<p><?php esc_html_e('Neither Imagick nor GD (with JPEG support) is available. Compression is disabled.', 'auto-webp-converter'); ?></p>
 				</div>
 			<?php else: ?>
 				<div class="notice notice-<?php echo $imagick ? 'success' : 'warning'; ?> inline">
 					<p>
 						<?php if ($imagick): ?>
-							Engine: <strong>ImageMagick</strong> &ndash; EXIF metadata, colour profile and orientation are preserved.
+							<?php esc_html_e('ImageMagick preserves EXIF data, colour profiles and orientation.', 'auto-webp-converter'); ?>
 						<?php else: ?>
-							Engine: <strong>GD</strong> &ndash; EXIF metadata (date, GPS, camera) is <strong>not</strong> preserved
-							and full-size camera originals that rely on an EXIF orientation flag could appear rotated. Pixels are unchanged.
+							<?php esc_html_e('GD discards EXIF data. Photos that depend on EXIF orientation may appear rotated.', 'auto-webp-converter'); ?>
 						<?php endif; ?>
 					</p>
 				</div>
@@ -618,43 +603,44 @@ class Auto_WebP_Converter
 
 			<table class="form-table">
 				<tr valign="top">
-					<th scope="row"><label for="awc-bulk-quality">JPEG quality (0&ndash;100)</label></th>
+					<th scope="row"><label for="awc-bulk-quality"><?php esc_html_e('JPEG quality (1–100)', 'auto-webp-converter'); ?></label></th>
 					<td>
 						<input type="number" id="awc-bulk-quality" value="82" min="1" max="100" />
-						<p class="description">Lower = smaller files. 80&ndash;82 is a good balance.</p>
+						<p class="description"><?php esc_html_e('Lower = smaller files. 80–82 is a good balance.', 'auto-webp-converter'); ?></p>
 					</td>
 				</tr>
 				<tr valign="top">
-					<th scope="row"><label for="awc-bulk-min-gain">Only overwrite if smaller by at least (%)</label></th>
+					<th scope="row"><label for="awc-bulk-min-gain"><?php esc_html_e('Only overwrite if smaller by at least (%)', 'auto-webp-converter'); ?></label></th>
 					<td><input type="number" id="awc-bulk-min-gain" value="5" min="0" max="90" /></td>
 				</tr>
 				<tr valign="top">
-					<th scope="row"><label for="awc-bulk-min-kb">Skip files smaller than (KB)</label></th>
+					<th scope="row"><label for="awc-bulk-min-kb"><?php esc_html_e('Skip files smaller than (KB)', 'auto-webp-converter'); ?></label></th>
 					<td>
 						<input type="number" id="awc-bulk-min-kb" value="50" min="0" max="100000" />
-						<p class="description">Tiny thumbnails rarely shrink and aren't worth re-encoding.</p>
+						<p class="description"><?php esc_html_e('Small thumbnails rarely shrink further.', 'auto-webp-converter'); ?></p>
 					</td>
 				</tr>
 				<tr valign="top">
-					<th scope="row"><label for="awc-bulk-subfolder">Limit to subfolder (optional)</label></th>
+					<th scope="row"><label for="awc-bulk-subfolder"><?php esc_html_e('Limit to subfolder (optional)', 'auto-webp-converter'); ?></label></th>
 					<td>
-						<input type="text" id="awc-bulk-subfolder" value="" placeholder="e.g. 2025 or 2025/06" class="regular-text" />
-						<p class="description">Relative to the uploads folder. Leave empty to process the whole library.</p>
+						<input type="text" id="awc-bulk-subfolder" value="" placeholder="<?php esc_attr_e('e.g. 2025 or 2025/06', 'auto-webp-converter'); ?>" class="regular-text" />
+						<p class="description"><?php esc_html_e('Relative to the uploads folder. Leave empty to process the whole library.', 'auto-webp-converter'); ?></p>
 					</td>
 				</tr>
 			</table>
 
 			<p>
-				<label><input type="checkbox" id="awc-bulk-confirm" /> I have a backup and understand this overwrites originals.</label>
+				<label><input type="checkbox" id="awc-bulk-confirm" /> <?php esc_html_e('I have a backup and understand this overwrites originals.', 'auto-webp-converter'); ?></label>
 			</p>
 
 			<p>
-				<button type="button" class="button button-primary" id="awc-bulk-start" disabled>Start compression</button>
-				<button type="button" class="button" id="awc-bulk-stop" disabled>Stop</button>
+				<button type="button" class="button button-primary" id="awc-bulk-start" disabled><?php esc_html_e('Start compression', 'auto-webp-converter'); ?></button>
+				<button type="button" class="button" id="awc-bulk-stop" disabled><?php esc_html_e('Stop', 'auto-webp-converter'); ?></button>
+				<button type="button" class="button" id="awc-bulk-resume" style="display:none"><?php esc_html_e('Resume', 'auto-webp-converter'); ?></button>
 			</p>
 
-			<p id="awc-bulk-progress" style="font-weight:600;"></p>
-			<pre id="awc-bulk-log" style="background:#1e1e1e;color:#d4d4d4;padding:12px;max-height:480px;overflow:auto;border-radius:4px;display:none;"></pre>
+			<p role="status" id="awc-bulk-progress" style="font-weight:600;"></p>
+			<pre role="log" id="awc-bulk-log" style="background:#1e1e1e;color:#d4d4d4;padding:12px;max-height:480px;overflow:auto;border-radius:4px;display:none;"></pre>
 
 		<script>
 		(function () {
@@ -669,6 +655,17 @@ class Auto_WebP_Converter
 			var progressEl = document.getElementById('awc-bulk-progress');
 
 			var stopRequested = false;
+			var resumeBtn = document.getElementById('awc-bulk-resume');
+			var paused = null;
+			resumeBtn.addEventListener('click', function () {
+				if (!paused || !confirmBox.checked) return;
+				var batch = paused;
+				paused = null;
+				resumeBtn.style.display = "none";
+				stopRequested = false;
+				setRunning(true);
+				processBatch(batch.token, batch.offset, batch.opts);
+			});
 			var totals = { done: 0, compressed: 0, skipped: 0, errors: 0, savedBytes: 0, total: 0 };
 
 			function fmtBytes(b) {
@@ -708,9 +705,9 @@ class Auto_WebP_Converter
 			}
 
 			function updateProgress() {
-				progressEl.textContent = totals.done + ' / ' + totals.total + ' processed – '
-					+ totals.compressed + ' compressed, ' + totals.skipped + ' skipped, '
-					+ totals.errors + ' errors – saved ' + fmtBytes(totals.savedBytes);
+				progressEl.textContent = totals.done + ' / ' + totals.total + <?php echo wp_json_encode(__(' processed – ', 'auto-webp-converter'), JSON_HEX_TAG); ?>
+					+ totals.compressed + <?php echo wp_json_encode(__(' compressed, ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + totals.skipped + <?php echo wp_json_encode(__(' skipped, ', 'auto-webp-converter'), JSON_HEX_TAG); ?>
+					+ totals.errors + <?php echo wp_json_encode(__(' errors – saved ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + fmtBytes(totals.savedBytes);
 			}
 
 			function setRunning(running) {
@@ -721,12 +718,13 @@ class Auto_WebP_Converter
 
 			confirmBox.addEventListener('change', function () {
 				startBtn.disabled = !confirmBox.checked || !available;
+				resumeBtn.disabled = !confirmBox.checked;
 			});
 
 			stopBtn.addEventListener('click', function () {
 				stopRequested = true;
 				stopBtn.disabled = true;
-				log('Stop requested – finishing current batch…', '#dcdcaa');
+				log(<?php echo wp_json_encode(__('Stop requested – finishing current batch…', 'auto-webp-converter'), JSON_HEX_TAG); ?>, '#dcdcaa');
 			});
 
 			function post(action, params) {
@@ -740,7 +738,9 @@ class Auto_WebP_Converter
 
 			function processBatch(token, offset, opts) {
 				if (stopRequested) {
-					log('Stopped at ' + totals.done + ' / ' + totals.total + '.', '#dcdcaa');
+					paused = { token: token, offset: offset, opts: opts };
+					resumeBtn.style.display = "inline-block";
+					log(<?php echo wp_json_encode(__('Stopped at ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + totals.done + ' / ' + totals.total + '.', '#dcdcaa');
 					setRunning(false);
 					return;
 				}
@@ -749,7 +749,7 @@ class Auto_WebP_Converter
 					quality: opts.quality, min_gain: opts.minGain
 				}).then(function (res) {
 					if (!res || !res.success) {
-						log('Error: ' + (res && res.data ? res.data : 'unknown'), '#f48771');
+						log(<?php echo wp_json_encode(__('Error: ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + (res && res.data ? res.data : <?php echo wp_json_encode(__('unknown', 'auto-webp-converter'), JSON_HEX_TAG); ?>), '#f48771');
 						setRunning(false);
 						return;
 					}
@@ -762,33 +762,35 @@ class Auto_WebP_Converter
 							logResult('✓', r.file, r.url, '  ' + fmtBytes(r.old) + ' → ' + fmtBytes(r.new) + '  (−' + pct + '%)', '#9cdcfe');
 						} else if (r.status === 'skipped') {
 							totals.skipped++;
-							logResult('– skipped', r.file, r.url, '  (' + r.reason + ')', '#808080');
+							logResult(<?php echo wp_json_encode(__('– skipped', 'auto-webp-converter'), JSON_HEX_TAG); ?>, r.file, r.url, '  (' + r.reason + ')', '#808080');
 						} else {
 							totals.errors++;
-							logResult('✗ error', r.file, r.url, '  (' + (r.reason || '') + ')', '#f48771');
+							logResult(<?php echo wp_json_encode(__('✗ error', 'auto-webp-converter'), JSON_HEX_TAG); ?>, r.file, r.url, '  (' + (r.reason || '') + ')', '#f48771');
 						}
 					});
 					updateProgress();
 
 					if (res.data.next >= totals.total) {
-						log('Done. Saved a total of ' + fmtBytes(totals.savedBytes) + '.', '#6a9955');
+						log(<?php echo wp_json_encode(__('Done. Saved a total of ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + fmtBytes(totals.savedBytes) + '.', '#6a9955');
 						setRunning(false);
 						return;
 					}
 					processBatch(token, res.data.next, opts);
 				}).catch(function (e) {
-					log('Network error: ' + e, '#f48771');
+					log(<?php echo wp_json_encode(__('Network error: ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + e, '#f48771');
 					setRunning(false);
 				});
 			}
 
 			startBtn.addEventListener('click', function () {
 				if (!confirmBox.checked) return;
+				paused = null;
+				resumeBtn.style.display = "none";
 				stopRequested = false;
 				totals = { done: 0, compressed: 0, skipped: 0, errors: 0, savedBytes: 0, total: 0 };
 				logEl.style.display = 'block';
 				logEl.textContent = '';
-				progressEl.textContent = 'Scanning files…';
+				progressEl.textContent = <?php echo wp_json_encode(__('Scanning files…', 'auto-webp-converter'), JSON_HEX_TAG); ?>;
 				setRunning(true);
 
 				var opts = {
@@ -801,21 +803,21 @@ class Auto_WebP_Converter
 					min_kb: document.getElementById('awc-bulk-min-kb').value
 				}).then(function (res) {
 					if (!res || !res.success) {
-						log('Scan failed: ' + (res && res.data ? res.data : 'unknown'), '#f48771');
+						log(<?php echo wp_json_encode(__('Scan failed: ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + (res && res.data ? res.data : <?php echo wp_json_encode(__('unknown', 'auto-webp-converter'), JSON_HEX_TAG); ?>), '#f48771');
 						setRunning(false);
 						return;
 					}
 					totals.total = res.data.total;
 					if (totals.total === 0) {
-						log('No matching files found.', '#dcdcaa');
+						log(<?php echo wp_json_encode(__('No matching files found.', 'auto-webp-converter'), JSON_HEX_TAG); ?>, '#dcdcaa');
 						setRunning(false);
 						return;
 					}
-					log('Found ' + totals.total + ' candidate files.', '#6a9955');
+					log(<?php echo wp_json_encode(__('Found ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + totals.total + <?php echo wp_json_encode(__(' candidate files.', 'auto-webp-converter'), JSON_HEX_TAG); ?>, '#6a9955');
 					updateProgress();
 					processBatch(res.data.token, 0, opts);
 				}).catch(function (e) {
-					log('Network error: ' + e, '#f48771');
+					log(<?php echo wp_json_encode(__('Network error: ', 'auto-webp-converter'), JSON_HEX_TAG); ?> + e, '#f48771');
 					setRunning(false);
 				});
 			});
@@ -828,28 +830,31 @@ class Auto_WebP_Converter
 	{
 		check_ajax_referer('awc_bulk', 'nonce');
 		if (!current_user_can('manage_options')) {
-			wp_send_json_error('forbidden', 403);
+			wp_send_json_error(__('forbidden', 'auto-webp-converter'), 403);
 		}
 		if (!$this->bulk_compression_available()) {
-			wp_send_json_error('no image library available');
+			wp_send_json_error(__('no image library available', 'auto-webp-converter'));
 		}
 
 		$uploads = wp_upload_dir();
 		$base = wp_normalize_path(realpath($uploads['basedir']));
 		if (!$base) {
-			wp_send_json_error('uploads directory not found');
+			wp_send_json_error(__('uploads directory not found', 'auto-webp-converter'));
 		}
 
 		$root = $base;
+		if (isset($_POST['subfolder']) && !is_string($_POST['subfolder'])) {
+			wp_send_json_error(__('invalid subfolder', 'auto-webp-converter'));
+		}
 		$subfolder = isset($_POST['subfolder']) ? wp_unslash($_POST['subfolder']) : '';
 		$subfolder = trim(str_replace('\\', '/', $subfolder), '/');
 		if ($subfolder !== '') {
 			if (strpos($subfolder, '..') !== false) {
-				wp_send_json_error('invalid subfolder');
+				wp_send_json_error(__('invalid subfolder', 'auto-webp-converter'));
 			}
 			$candidate = wp_normalize_path(realpath($base . '/' . $subfolder));
-			if (!$candidate || ($candidate !== $base && strpos($candidate, $base . '/') !== 0)) {
-				wp_send_json_error('subfolder not found inside uploads');
+			if (!$candidate || !is_dir($candidate) || ($candidate !== $base && strpos($candidate, $base . '/') !== 0)) {
+				wp_send_json_error(__('subfolder not found inside uploads', 'auto-webp-converter'));
 			}
 			$root = $candidate;
 		}
@@ -862,7 +867,7 @@ class Auto_WebP_Converter
 				new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
 			);
 			foreach ($it as $f) {
-				if (!$f->isFile()) {
+				if ($f->isLink() || !$f->isFile()) {
 					continue;
 				}
 				$ext = strtolower($f->getExtension());
@@ -878,11 +883,11 @@ class Auto_WebP_Converter
 			}
 		} catch (Exception $e) {
 			$this->log('Bulk scan failed: ' . $e->getMessage());
-			wp_send_json_error('Failed to scan the uploads directory.');
+			wp_send_json_error(__('Failed to scan the uploads directory.', 'auto-webp-converter'));
 		}
 
 		$token = wp_generate_password(12, false);
-		set_transient('awc_bulk_' . $token, $list, HOUR_IN_SECONDS);
+		set_transient('awc_bulk_' . get_current_user_id() . '_' . $token, $list, HOUR_IN_SECONDS);
 
 		wp_send_json_success(array('token' => $token, 'total' => count($list)));
 	}
@@ -891,13 +896,13 @@ class Auto_WebP_Converter
 	{
 		check_ajax_referer('awc_bulk', 'nonce');
 		if (!current_user_can('manage_options')) {
-			wp_send_json_error('forbidden', 403);
+			wp_send_json_error(__('forbidden', 'auto-webp-converter'), 403);
 		}
 
 		$token = isset($_POST['token']) ? sanitize_text_field(wp_unslash($_POST['token'])) : '';
-		$list = get_transient('awc_bulk_' . $token);
+		$list = get_transient('awc_bulk_' . get_current_user_id() . '_' . $token);
 		if (!is_array($list)) {
-			wp_send_json_error('session expired, please start again');
+			wp_send_json_error(__('session expired, please start again', 'auto-webp-converter'));
 		}
 
 		$offset = isset($_POST['offset']) ? max(0, (int) $_POST['offset']) : 0;
@@ -916,8 +921,8 @@ class Auto_WebP_Converter
 
 			// Hard guard: never touch anything outside the uploads directory,
 			// regardless of what the stored list contains.
-			if (!$base || strpos($path, $base . '/') !== 0) {
-				$results[] = array('status' => 'error', 'reason' => 'outside uploads', 'file' => basename($path));
+			if (!$base || strpos($path, $base . '/') !== 0 || wp_normalize_path((string) realpath($path)) !== $path) {
+				$results[] = array('status' => 'error', 'reason' => __('outside uploads', 'auto-webp-converter'), 'file' => basename($path));
 				continue;
 			}
 
@@ -947,20 +952,20 @@ class Auto_WebP_Converter
 		$resolved = realpath($path);
 		if (!$base || !$resolved || is_link($path)
 			|| strpos(wp_normalize_path($resolved), trailingslashit(wp_normalize_path($base))) !== 0) {
-			return array('status' => 'error', 'reason' => 'outside uploads or symbolic link');
+			return array('status' => 'error', 'reason' => __('outside uploads or symbolic link', 'auto-webp-converter'));
 		}
 		// Keep lock files so competing processes always lock the same inode.
 		$lock = @fopen(sys_get_temp_dir() . '/awc-' . hash('sha256', $resolved) . '.lock', 'c');
 		if (!$lock) {
-			return array('status' => 'error', 'reason' => 'cannot open lock');
+			return array('status' => 'error', 'reason' => __('cannot open lock', 'auto-webp-converter'));
 		}
 		try {
 			if (!flock($lock, LOCK_EX | LOCK_NB)) {
-				return array('status' => 'skipped', 'reason' => 'already being processed');
+				return array('status' => 'skipped', 'reason' => __('already being processed', 'auto-webp-converter'));
 			}
 			clearstatcache(true, $path);
 			if (realpath($path) !== $resolved || is_link($path)) {
-				return array('status' => 'error', 'reason' => 'source changed');
+				return array('status' => 'error', 'reason' => __('source changed', 'auto-webp-converter'));
 			}
 			return $this->compress_locked_image($resolved, $quality, $min_gain);
 		} finally {
@@ -971,44 +976,44 @@ class Auto_WebP_Converter
 	private function compress_locked_image($path, $quality, $min_gain)
 	{
 		if (!is_file($path) || !is_writable($path)) {
-			return array('status' => 'error', 'reason' => 'not writable');
+			return array('status' => 'error', 'reason' => __('not writable', 'auto-webp-converter'));
 		}
 
 		$info = @getimagesize($path);
 		if (!$info) {
-			return array('status' => 'error', 'reason' => 'not an image');
+			return array('status' => 'error', 'reason' => __('not an image', 'auto-webp-converter'));
 		}
 		$mime = $info['mime'];
 		if ($mime === 'image/png') {
 			// PNG is lossless; the quality setting does not apply and re-encoding
 			// rarely shrinks it. Skip it outright instead of attempting a re-encode.
-			return array('status' => 'skipped', 'reason' => 'png (lossless)');
+			return array('status' => 'skipped', 'reason' => __('png (lossless)', 'auto-webp-converter'));
 		}
 		if ($mime !== 'image/jpeg') {
-			return array('status' => 'skipped', 'reason' => 'unsupported format');
+			return array('status' => 'skipped', 'reason' => __('unsupported format', 'auto-webp-converter'));
 		}
 
 		$old_size = filesize($path);
 		if ($this->exceeds_memory_budget($info)) {
-			return array('status' => 'skipped', 'reason' => 'estimated memory exceeds server limit');
+			return array('status' => 'skipped', 'reason' => __('estimated memory exceeds server limit', 'auto-webp-converter'));
 		}
 		if (!class_exists('Imagick') && $this->has_color_profile($path, $mime)) {
-			return array('status' => 'skipped', 'reason' => 'ICC profile requires ImageMagick');
+			return array('status' => 'skipped', 'reason' => __('ICC profile requires ImageMagick', 'auto-webp-converter'));
 		}
 		if ($old_size === false || $old_size === 0) {
-			return array('status' => 'error', 'reason' => 'unreadable');
+			return array('status' => 'error', 'reason' => __('unreadable', 'auto-webp-converter'));
 		}
 
 		$tmp = tempnam(dirname($path), '.awc-');
 		if (!$tmp || realpath(dirname($tmp)) !== realpath(dirname($path))) {
 			if ($tmp) { @unlink($tmp); }
-			return array('status' => 'error', 'reason' => 'cannot create temporary file');
+			return array('status' => 'error', 'reason' => __('cannot create temporary file', 'auto-webp-converter'));
 		}
 		try {
 			$ok = $this->reencode_image($path, $tmp, $mime, $quality);
 			if (!$ok || !file_exists($tmp)) {
 				@unlink($tmp);
-				return array('status' => 'error', 'reason' => 'encode failed');
+				return array('status' => 'error', 'reason' => __('encode failed', 'auto-webp-converter'));
 			}
 
 			$new_size = filesize($tmp);
@@ -1017,18 +1022,18 @@ class Auto_WebP_Converter
 			$new_info = @getimagesize($tmp);
 			if (!$new_info || $new_info[0] !== $info[0] || $new_info[1] !== $info[1]) {
 				@unlink($tmp);
-				return array('status' => 'error', 'reason' => 'dimension mismatch');
+				return array('status' => 'error', 'reason' => __('dimension mismatch', 'auto-webp-converter'));
 			}
 
 			if ($new_size === false || $new_size <= 0 || $new_size >= $old_size * (1 - $min_gain)) {
 				@unlink($tmp);
-				return array('status' => 'skipped', 'reason' => 'no gain', 'old' => $old_size, 'new' => $new_size);
+				return array('status' => 'skipped', 'reason' => __('no gain', 'auto-webp-converter'), 'old' => $old_size, 'new' => $new_size);
 			}
 
 			// Replace only a fully written and verified file on the same filesystem.
 			$permissions = fileperms($path);
 			if ($permissions === false || !@chmod($tmp, $permissions & 0777) || !@rename($tmp, $path)) {
-				return array('status' => 'error', 'reason' => 'replacement failed');
+				return array('status' => 'error', 'reason' => __('replacement failed', 'auto-webp-converter'));
 			}
 			clearstatcache(true, $path);
 			return array('status' => 'compressed', 'old' => $old_size, 'new' => $new_size);
