@@ -2,7 +2,7 @@
 # Distributed under the plugin license.
 msgid ""
 msgstr ""
-"Project-Id-Version: auto-webp-converter 2.0.0\n"
+"Project-Id-Version: auto-webp-converter 2.0.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-26 12:54+0100\n"
 "PO-Revision-Date: 2026-12-26 13:00+0100\n"
