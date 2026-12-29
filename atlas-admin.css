@@ -105,41 +105,49 @@
     grid-area: 1 / 2 / 3;
     margin: 0;
 }
-.atlas-admin :is(input[type=number], input[type=text], input[type=url], input[type=search], textarea) {
-    box-sizing: border-box;
-    max-width: 100%;
-    font-size: 15px;
-    line-height: 1.5;
-    min-height: 44px;
-    padding: 9px 14px;
-    border-radius: 5px;
-    background: var(--aa-paper);
-    color: var(--aa-ink);
-    border: 1px solid #8c8f94;
+.atlas-admin :is(input[type=number],input[type=text],input[type=url],input[type=search],textarea) {
+  box-sizing:border-box;
+  max-width:100%;
+  font-size:15px;
+  line-height:1.5;
+  min-height:44px;
+  padding:9px 14px;
+  border-radius:5px;
+  background:var(--aa-paper);
+  color:var(--aa-ink);
+  border:1px solid #8c8f94;
 }
-.atlas-admin input[type=number] { width: 124px; text-align: end }
+.atlas-admin input[type=number]{width:124px;text-align:end}
+.atlas-admin select:not([multiple],[size]:not([size="1"],[size="0"]),.select2-hidden-accessible){
+  box-sizing:border-box;
+  max-width:100%;
+  height:44px;
+  min-height:44px;
+  padding:0 36px 0 14px;
+  line-height:1.5;
+}
 .atlas-admin .aa-row input[type=checkbox] {
-    appearance: none;
-    width: 38px;
-    height: 22px;
-    min-height: 0;
-    border-radius: 20px;
-    border: 1px solid transparent;
-    box-shadow: none;
-    padding: 0;
-    background: #646970;
-    cursor: pointer;
+  appearance:none;
+  width:38px;
+  height:22px;
+  min-height:0;
+  border-radius:20px;
+  border:1px solid transparent;
+  box-shadow:none;
+  padding:0;
+  background:#646970;
+  cursor:pointer;
 }
 .atlas-admin .aa-row input[type=checkbox]::before {
-    content: "";
-    display: block;
-    float: none;
-    width: 16px;
-    height: 16px;
-    margin: 2px;
-    border-radius: 50%;
-    background: white;
-    transition: transform .15s;
+  content:"";
+  display:block;
+  float:none;
+  width:16px;
+  height:16px;
+  margin:2px;
+  border-radius:50%;
+  background:white;
+  transition:transform .15s;
 }
 .atlas-admin .aa-row input:checked { background: var(--aa-accent) }
 .atlas-admin .aa-row input:checked::before { transform: translateX(16px) }
@@ -150,16 +158,12 @@
 .atlas-admin .aa-body textarea { max-width: 100%; width: 100%; margin: 8px 0 }
 .atlas-admin .aa-body code { white-space: normal; overflow-wrap: anywhere }
 .atlas-admin .aa-scroll { overflow-x: auto }
-.atlas-admin .aa-status {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--aa-sub);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-.atlas-admin .aa-status::before { content:""; border-radius:50%; width:8px; height:8px; background:#996800 }
-.atlas-admin .aa-ready::before { background:#008a20 }
+.atlas-admin .aa-status{font-size:12px;font-weight:500;color:var(--aa-sub);display:inline-flex;align-items:center;gap:6px}
+.atlas-admin .aa-status::before{content:"";border-radius:50%;width:8px;height:8px;background:#996800}
+.atlas-admin .aa-ready::before{background:#008a20}
+.atlas-admin .aa-actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:8px}
+.atlas-admin .aa-actions>.button{margin:0}
+.wp-core-ui .atlas-admin .button .dashicons{line-height:1}
 .atlas-admin p.submit { padding: 0; margin: 20px 0 26px }
 .atlas-admin .submit .button-primary {
     font-size: 14px;
