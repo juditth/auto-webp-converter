@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Atlas WebP Converter
  * Description: Automatically converts uploaded images to WebP, resizes them, and optionally deletes originals.
- * Version: 2.0.1
+ * Version: 2.1.0
  * Author: Jitka Klingenbergová
  * Author URI: https://vyladeny-web.cz/atlas-plugins/
  * License: GPLv2 or later
@@ -46,7 +46,7 @@ class Auto_WebP_Converter
 		$puc_path = plugin_dir_path(__FILE__) . 'plugin-update-checker/plugin-update-checker.php';
 		if (file_exists($puc_path)) {
 			require_once $puc_path;
-			$myUpdateChecker = \YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+			$myUpdateChecker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
 				'https://vyladeny-web.cz/plugins/auto-webp-converter/info.json',
 				__FILE__,
 				'auto-webp-converter'

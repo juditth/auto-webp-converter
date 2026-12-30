@@ -3,7 +3,7 @@ Contributors: jitka88
 Tags: webp, convert, image optimization, resize, to webp
 Requires at least: 7.0
 Tested up to: 7.2
-Stable tag: 2.0.1
+Stable tag: 2.1.0
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -82,6 +82,9 @@ The plugin processes images locally on your server and does not send image data 
 Note on image metadata: when re-compressing existing JPEG files with the ImageMagick engine, embedded EXIF metadata (which can include the date taken, camera model and **GPS location**) is preserved. If you do not want location data embedded in publicly accessible images, strip metadata before publishing.
 
 == Changelog ==
+
+= 2.1.0 =
+* Update Plugin Update Checker and test image size limits and separate batch sessions for administrators.
 
 = 2.0.1 =
 * Expand tests for batch processing, preservation of skipped files and servers with different image libraries.

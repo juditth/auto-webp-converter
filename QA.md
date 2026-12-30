@@ -1,4 +1,4 @@
-# Atlas WebP Converter · ověření pracovní verze 2.0.1
+# Atlas WebP Converter · ověření pracovní verze 2.1.0
 
 Převod používá oprávnění WordPressu k nahrávání. Hromadnou rekompresi spouští správce. Zahrnuje obrázky i jejich metadata, případně EXIF s informacemi o zařízení a poloze. Testy používají umělé obrázky.
 
